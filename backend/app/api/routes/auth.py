@@ -1,0 +1,43 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.rate_limit import rate_limit_dependency
+from app.core.security import get_current_user
+from app.models.user import User
+from app.schemas.auth import (
+    LogoutResponse,
+    TokenResponse,
+    UserLoginRequest,
+    UserRegisterRequest,
+    UserResponse,
+)
+from app.services.auth_service import authenticate_user, register_user, to_user_response
+
+router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+_auth_rate_limit = rate_limit_dependency(
+    "auth", lambda: settings.RATE_LIMIT_AUTH_PER_MINUTE
+)
+
+
+@router.post("/register", response_model=TokenResponse, status_code=201, dependencies=[Depends(_auth_rate_limit)])
+def register(payload: UserRegisterRequest, db: Session = Depends(get_db)):
+    return register_user(db, payload)
+
+
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(_auth_rate_limit)])
+def login(payload: UserLoginRequest, db: Session = Depends(get_db)):
+    return authenticate_user(db, payload)
+
+
+@router.post("/logout", response_model=LogoutResponse)
+def logout(_current_user: User = Depends(get_current_user)):
+    # Stateless JWT logout acknowledgment; frontend discards token cleanly.
+    return LogoutResponse(message="Logged out successfully.")
+
+
+@router.get("/me", response_model=UserResponse)
+def me(current_user: User = Depends(get_current_user)):
+    return to_user_response(current_user)

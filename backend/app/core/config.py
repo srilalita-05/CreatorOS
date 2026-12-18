@@ -1,0 +1,65 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import List
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(str(BACKEND_DIR / ".env"), str(ROOT_DIR / ".env")),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    APP_NAME: str = "CreatorOS AI"
+    ENVIRONMENT: str = "development"
+    BACKEND_HOST: str = "0.0.0.0"
+    BACKEND_PORT: int = 8000
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    JWT_SECRET_KEY: str = "dev-only-change-before-production-creatoros-secret-key"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+
+    DATABASE_URL: str = f"sqlite:///{(BACKEND_DIR / 'creatoros_local.db').as_posix()}"
+
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_WHISPER_MODEL: str = "whisper-large-v3-turbo"
+    GROQ_TIMEOUT_SECONDS: float = 45.0
+    GROQ_MAX_RETRIES: int = 2
+
+    HINDSIGHT_API_URL: str = "http://localhost:8888"
+    HINDSIGHT_API_KEY: str = ""
+    HINDSIGHT_BANK_ID_PREFIX: str = "creatoros"
+    HINDSIGHT_TIMEOUT_SECONDS: float = 20.0
+
+    MAX_UPLOAD_MB: int = 100
+    UPLOAD_DIR: str = str(BACKEND_DIR / "uploads")
+    CLIP_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips")
+    FFMPEG_PATH: str = "ffmpeg"
+
+    RATE_LIMIT_AUTH_PER_MINUTE: int = 30
+    RATE_LIMIT_AI_PER_MINUTE: int = 30
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.MAX_UPLOAD_MB * 1024 * 1024
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

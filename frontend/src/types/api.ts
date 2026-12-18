@@ -1,0 +1,367 @@
+export interface User {
+  id: number
+  email: string
+  full_name: string
+  is_active: boolean
+  is_demo: boolean
+  onboarding_completed: boolean
+  plan_slug: string
+  created_at: string
+}
+
+export interface TokenResponse {
+  access_token: string
+  token_type: string
+  user: User
+}
+
+export interface SocialAccountInput {
+  platform: string
+  handle: string
+}
+
+export interface SocialAccountResponse {
+  id: number
+  platform: string
+  handle: string
+  connection_status: string
+  is_primary: boolean
+}
+
+export interface OnboardingPayload {
+  creator_name: string
+  niche: string
+  sub_niches: string[]
+  target_audience: string
+  audience_age_range: string
+  preferred_language: string
+  secondary_languages: string[]
+  content_tone: string
+  preferred_formats: string[]
+  main_platforms: string[]
+  posting_frequency: string
+  growth_goals: string[]
+  experience_level: string
+  topics_to_avoid: string[]
+  inspiration_accounts: string[]
+  preferred_video_length: string
+  bio_summary: string
+  social_handles: SocialAccountInput[]
+}
+
+export interface OnboardingResponse extends OnboardingPayload {
+  onboarding_completed: boolean
+  social_accounts: SocialAccountResponse[]
+  memory_sync_status?: string | null
+  updated_at?: string | null
+}
+
+export interface DashboardProfileSummary {
+  creator_name: string
+  niche: string
+  preferred_language: string
+  content_tone: string
+  main_platforms: string[]
+  growth_goals: string[]
+  posting_frequency: string
+  onboarding_completed: boolean
+}
+
+export interface ContentIdeaItem {
+  id: number
+  title: string
+  angle: string
+  platform: string
+  suggested_format: string
+  relevance_explanation: string
+  source_label: string
+  memory_used_summary: string
+  status: string
+  is_demo: boolean
+  created_at: string
+}
+
+export interface ScheduleItem {
+  id: number
+  content_item_id: number | null
+  title: string
+  platform: string
+  scheduled_for: string
+  lifecycle_status: 'planned' | 'scheduled_internal' | 'submitted_external' | 'published_verified'
+  notes: string
+  external_post_id: string
+  is_demo: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export interface AgentMessageItem {
+  id: number
+  step_order: number
+  agent_name: string
+  task_id: string
+  status: string
+  input_summary: string
+  output_summary: string
+  structured_output: Record<string, unknown>
+  evidence_refs: string[]
+  validation_warnings: string[]
+  next_recommended_action: string
+  model_used: string
+  tokens_used: number
+  duration_ms: number
+  error_message: string
+  created_at: string
+}
+
+export interface AgentRunItem {
+  id: number
+  workflow_type: string
+  request_text: string
+  status: string
+  selected_agents: string[]
+  input_summary: string
+  output_summary: string
+  memory_operations: Array<Record<string, unknown>>
+  memory_used_summary: string
+  total_duration_ms: number
+  error_message: string
+  final_output_json: Record<string, unknown>
+  created_at: string
+  completed_at?: string | null
+  messages?: AgentMessageItem[]
+}
+
+export interface ContentItem {
+  id: number
+  idea_id: number | null
+  agent_run_id: number | null
+  title: string
+  topic: string
+  platform: string
+  content_type: string
+  language: string
+  tone: string
+  hook: string
+  body: string
+  cta: string
+  hashtags: string[]
+  status: 'draft' | 'approved' | 'archived' | 'published_verified'
+  contributing_agents: string[]
+  memory_used_summary: string
+  generation_source: string
+  is_demo: boolean
+  created_at: string
+  updated_at: string
+  duplicate_warning?: string | null
+  reuse_suggestion?: string | null
+}
+
+export interface ContentVersionItem {
+  id: number
+  version_number: number
+  title: string
+  hook: string
+  body: string
+  cta: string
+  change_summary: string
+  created_by_agent: string
+  created_at: string
+}
+
+export interface ContentFeedbackItem {
+  id: number
+  content_item_id: number | null
+  rating: number
+  verdict: string
+  what_worked: string
+  what_to_improve: string
+  directive_text: string
+  learned_lesson: string
+  retained_in_memory: boolean
+  memory_status_note: string
+  created_at: string
+}
+
+export interface ContentDetailResponse extends ContentItem {
+  versions: ContentVersionItem[]
+  feedback_entries: ContentFeedbackItem[]
+}
+
+export interface MemoryStatusSummary {
+  bank_id: string
+  hindsight_configured: boolean
+  hindsight_connected: boolean
+  status_label: string
+  total_events_logged: number
+  synced_hindsight_events: number
+  last_memory_summary: string
+  configuration_hint: string
+}
+
+export interface UsageSummary {
+  plan_name: string
+  monthly_ai_runs_used: number
+  monthly_ai_runs_limit: number
+  tokens_used: number
+  videos_processed: number
+}
+
+export interface IntegrationStatusSummary {
+  groq_configured: boolean
+  groq_model: string
+  hindsight_configured: boolean
+  hindsight_connected: boolean
+  ffmpeg_available: boolean
+}
+
+export interface DashboardOverviewResponse {
+  user_full_name: string
+  is_demo: boolean
+  profile_summary: DashboardProfileSummary | null
+  recommended_ideas: ContentIdeaItem[]
+  upcoming_schedule: ScheduleItem[]
+  recent_agent_activity: AgentRunItem[]
+  recent_content: ContentItem[]
+  memory_status: MemoryStatusSummary
+  usage_summary: UsageSummary
+  integrations: IntegrationStatusSummary
+}
+
+export interface MemoryInspectResponse {
+  bank_id: string
+  hindsight_configured: boolean
+  hindsight_connected: boolean
+  error_message: string
+  hindsight_memories: Array<{
+    id: string
+    text: string
+    type: string
+    classification: string
+    context: string
+    tags: string[]
+    state: string
+    mentioned_at: string
+  }>
+  audit_events: Array<{
+    id: number
+    operation: string
+    status: string
+    hindsight_synced: boolean
+    memory_kind: string
+    summary: string
+    query_or_context: string
+    created_at: string
+  }>
+}
+
+export interface BeforeAfterDemoResponse {
+  session_1_baseline: {
+    title: string
+    hook: string
+    outline: string[]
+    language_style: string
+    target_fit_reason: string
+    generation_source: string
+  }
+  feedback_stored: string
+  hindsight_retain_synced: boolean
+  hindsight_recall_synced: boolean
+  recalled_memories: string[]
+  memory_used_summary: string
+  session_2_adapted: {
+    title: string
+    hook: string
+    outline: string[]
+    language_style: string
+    target_fit_reason: string
+    generation_source: string
+  }
+  what_changed_and_why: string
+  hindsight_status_note: string
+}
+
+export interface TranscriptSegment {
+  start: number
+  end: number
+  text: string
+}
+
+export interface VideoClipItem {
+  id: number
+  video_id: number
+  title: string
+  start_seconds: number
+  end_seconds: number
+  transcript_excerpt: string
+  reason_selected: string
+  hook: string
+  caption: string
+  platform: string
+  export_status: string
+  download_ready: boolean
+  created_at: string
+}
+
+export interface UploadedVideoItem {
+  id: number
+  title: string
+  original_filename: string
+  mime_type: string
+  size_bytes: number
+  duration_seconds: number
+  processing_status: string
+  pipeline_notes: string
+  created_at: string
+  transcript: {
+    id: number
+    language: string
+    full_text: string
+    segments_json: TranscriptSegment[]
+    transcription_source: string
+    created_at: string
+  } | null
+  clips: VideoClipItem[]
+}
+
+export interface AnalyticsOverviewResponse {
+  counts: {
+    content_created: number
+    content_approved: number
+    content_scheduled: number
+    published_verified: number
+  }
+  engagement_totals: {
+    views: number
+    likes: number
+    saves: number
+    shares: number
+  }
+  data_integrity: {
+    data_source_label: string
+    has_sample_demo_data: boolean
+    real_records_count: number
+    sample_demo_records_count: number
+  }
+  platform_distribution: Array<{ name: string; count: number }>
+  format_distribution: Array<{ name: string; count: number }>
+  performance_trends: Array<{
+    id: number
+    date: string
+    platform: string
+    format: string
+    views: number
+    likes: number
+    saves: number
+    shares: number
+    is_sample_demo: boolean
+  }>
+  feedback_patterns: Array<{
+    id: number
+    rating: number
+    verdict: string
+    lesson: string
+    retained_in_memory: boolean
+    created_at: string
+  }>
+}
