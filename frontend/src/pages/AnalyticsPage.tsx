@@ -118,7 +118,7 @@ export function AnalyticsPage() {
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Offline preview if no Gemini key
+            Offline preview fallback
           </label>
           <button
             type="button"
@@ -142,9 +142,9 @@ export function AnalyticsPage() {
       >
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
-          <strong>Data Source:</strong> {data.data_integrity.data_source_label} · Real records:{' '}
-          {data.data_integrity.real_records_count} · Sample demo records:{' '}
-          {data.data_integrity.sample_demo_records_count}
+          {data.data_integrity.data_source_label} · {data.data_integrity.real_records_count} real{' '}
+          record{data.data_integrity.real_records_count === 1 ? '' : 's'} ·{' '}
+          {data.data_integrity.sample_demo_records_count} sample
         </span>
       </div>
 

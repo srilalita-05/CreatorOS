@@ -12,7 +12,7 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/18/docker
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-creatoros} -d ${POSTGRES_DB:-creatoros}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-creatoros} -d ${POSTGRES_DB:-creatoros}" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -25,10 +25,11 @@ services:
       - "8888:8888"
       - "9999:9999"
     environment:
-      HINDSIGHT_API_LLM_PROVIDER: groq
-      HINDSIGHT_API_LLM_API_KEY: ${GROQ_API_KEY:-}
-      HINDSIGHT_API_LLM_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      HINDSIGHT_API_LLM_PROVIDER: gemini
+      HINDSIGHT_API_LLM_API_KEY: ${GEMINI_API_KEY:-}
+      HINDSIGHT_API_LLM_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
       HINDSIGHT_API_DATABASE_URL: postgresql://${POSTGRES_USER:-creatoros}:${POSTGRES_PASSWORD:-creatoros_pass}@postgres:5432/${POSTGRES_DB:-creatoros}
+      HINDSIGHT_API_DATABASE_SCHEMA: hindsight
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,8 +47,9 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-to-a-long-random-secret-key-in-production}
       CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
       GROQ_WHISPER_MODEL: ${GROQ_WHISPER_MODEL:-whisper-large-v3-turbo}
       HINDSIGHT_API_URL: http://hindsight:8888
       HINDSIGHT_API_KEY: ${HINDSIGHT_API_KEY:-}

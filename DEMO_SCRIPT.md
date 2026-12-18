@@ -2,7 +2,7 @@
 
 ## Pre-Demo Checklist
 1. Ensure Backend (`uvicorn app.main:app --port 8000`) and Frontend (`npm run dev` on port `5173`) are running.
-2. Verify `.env` has `GEMINI_API_KEY` (`GEMINI_MODEL=gemini-3.8-flash`) and `HINDSIGHT_API_URL` running (`http://localhost:8888` or Hindsight Cloud) for live LLM & memory sync.
+2. Verify `.env` has `GEMINI_API_KEY` (`GEMINI_MODEL=gemini-3.1-flash-lite`) and `HINDSIGHT_API_URL` running (`http://localhost:8888` or Hindsight Cloud) for live LLM & memory sync.
 3. Optional reset: click **Reset Demo** on Dashboard or `POST /api/v1/demo/reset` before presenting.
 
 ---

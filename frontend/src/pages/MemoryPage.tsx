@@ -175,7 +175,7 @@ export function MemoryPage() {
             Hindsight Memory &amp; Learning Proof
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Inspect isolated per-creator memory banks, test Retain / Recall / Reflect, and run the Before &amp; After adaptation proof.
+            Preview your memory, test how it adapts, and compare before vs. after results.
           </p>
         </div>
 
@@ -206,12 +206,11 @@ export function MemoryPage() {
             )}
             <div>
               <div className="font-semibold">
-                Isolated Bank: <span className="font-mono">{inspectData.bank_id}</span> ·{' '}
                 {inspectData.hindsight_connected
-                  ? 'Hindsight Live Connected'
-                  : 'Hindsight Server Offline (Audit Trail & Relational Preferences Active)'}
+                  ? 'Memory connected'
+                  : 'Memory service offline — using saved preferences'}
               </div>
-              {inspectData.error_message && (
+              {inspectData.error_message && !inspectData.hindsight_connected && (
                 <div className="mt-0.5 opacity-80">{inspectData.error_message}</div>
               )}
             </div>
@@ -247,7 +246,7 @@ export function MemoryPage() {
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Allow offline preview if GEMINI_API_KEY unset
+            Offline preview fallback
           </label>
         </div>
 
@@ -295,7 +294,7 @@ export function MemoryPage() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-400">SESSION 1 · STATELESS BASELINE</span>
                   <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">
-                    {demoResult.session_1_baseline.generation_source}
+                    Baseline
                   </span>
                 </div>
                 <div className="text-base font-bold text-white">
@@ -318,7 +317,7 @@ export function MemoryPage() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-indigo-300">SESSION 2 · MEMORY-ADAPTED</span>
                   <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] text-indigo-200">
-                    {demoResult.session_2_adapted.generation_source}
+                    Memory-adapted
                   </span>
                 </div>
                 <div className="text-base font-bold text-white">
@@ -345,7 +344,6 @@ export function MemoryPage() {
               </div>
               <p className="text-slate-300">{demoResult.what_changed_and_why}</p>
               <p className="text-indigo-300">Retrieved Memory: {demoResult.memory_used_summary}</p>
-              <p className="text-slate-400">{demoResult.hindsight_status_note}</p>
             </div>
           </div>
         )}

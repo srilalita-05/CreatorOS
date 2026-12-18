@@ -78,7 +78,7 @@ export function AgentsPage() {
         <div>
           <h1 className="text-2xl font-bold text-white sm:text-3xl">Agent Control Center</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Inspect live multi-agent orchestration runs, structured JSON handoffs, memory operations, and execution latencies.
+            Run multi-agent workflows and review handoffs, memory use, and timings.
           </p>
         </div>
         <button
@@ -129,14 +129,14 @@ export function AgentsPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">
             <input
               type="checkbox"
               checked={allowFallback}
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Allow offline structural preview if GEMINI_API_KEY is unset
+            Offline preview fallback
           </label>
           <button
             type="submit"
@@ -156,7 +156,7 @@ export function AgentsPage() {
 
           <div className="glass-panel rounded-3xl p-6">
             <h2 className="mb-4 text-base font-semibold text-white">
-              Structured Agent Handoffs — Run #{selectedRun.id}
+              Agent Handoffs — Run #{selectedRun.id}
             </h2>
             <div className="space-y-3">
               {(selectedRun.messages || []).map((msg) => (
@@ -167,8 +167,7 @@ export function AgentsPage() {
                 >
                   <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white">
                     <span>
-                      Step {msg.step_order}: {msg.agent_name} ·{' '}
-                      <span className="font-mono text-indigo-300">{msg.task_id}</span>
+                      Step {msg.step_order} · {msg.agent_name}
                     </span>
                     <span className="text-slate-400 tabular-nums">
                       {msg.status} · {msg.duration_ms}ms · {msg.tokens_used} tokens
@@ -191,9 +190,6 @@ export function AgentsPage() {
                         Warnings: {msg.validation_warnings.join('; ')}
                       </div>
                     )}
-                    <pre className="max-h-64 overflow-auto rounded-xl bg-slate-950/90 p-3 font-mono text-[11px] text-slate-300">
-                      {JSON.stringify(msg.structured_output, null, 2)}
-                    </pre>
                   </div>
                 </details>
               ))}

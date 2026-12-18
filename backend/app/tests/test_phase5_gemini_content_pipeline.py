@@ -378,5 +378,5 @@ def test_content_generate_preserves_http_status_and_memory_adaptation(client, mo
         dash = client.get("/api/v1/dashboard", headers=headers)
         assert dash.status_code == 200
         assert dash.json()["integrations"]["gemini_configured"] is True
-        assert dash.json()["integrations"]["gemini_model"] == "gemini-3.8-flash"
+        assert dash.json()["integrations"]["gemini_model"] == settings.GEMINI_MODEL
         assert dash.json()["usage_summary"]["tokens_used"] > 0

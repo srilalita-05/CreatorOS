@@ -212,20 +212,19 @@ export function VideoPage() {
             onChange={(e) => setAllowFallback(e.target.checked)}
             className="accent-indigo-500"
           />
-          Allow offline preview if GEMINI_API_KEY is unset
+          Offline preview fallback
         </label>
       </div>
 
       {/* Capability Banner */}
       {caps && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-indigo-500/30 bg-indigo-950/30 px-4 py-3 text-xs text-slate-200">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
           <AlertCircle className="h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
-          <span>
-            FFmpeg: <strong>{caps.ffmpeg_available ? 'Available' : 'Not installed (Transcript & Timeline mode active)'}</strong> ·{' '}
-            Groq Whisper ({caps.whisper_model}):{' '}
-            <strong>{caps.groq_whisper_configured ? 'Configured' : 'Needs GROQ_API_KEY'}</strong> ·{' '}
-            Max Upload: <strong>{caps.max_upload_mb} MB</strong>
-          </span>
+          <span>Clip trimming: <strong className="text-slate-200">{caps.ffmpeg_available ? 'Ready' : 'Transcript mode'}</strong></span>
+          <span aria-hidden="true">·</span>
+          <span>Transcription: <strong className="text-slate-200">{caps.groq_whisper_configured ? 'Ready' : 'Not configured'}</strong></span>
+          <span aria-hidden="true">·</span>
+          <span>Max upload: <strong className="text-slate-200">{caps.max_upload_mb} MB</strong></span>
         </div>
       )}
 

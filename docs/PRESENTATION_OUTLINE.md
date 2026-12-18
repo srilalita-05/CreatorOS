@@ -24,7 +24,7 @@
 - Full creator governance: inspect facts vs AI inferences, invalidate/edit records, clear bank.
 
 ## Slide 6: Google Gemini & Whisper Integration
-- Centralized `GeminiService` (`google-genai`, `gemini-3.8-flash`) with runtime model verification (`models.list()`), Pydantic `response_schema` JSON mode, bounded retries, accurate HTTP status mapping, and latency/token tracking.
+- Centralized `GeminiService` (`google-genai`, `gemini-3.1-flash-lite`) with runtime model verification (`models.list()`), Pydantic `response_schema` JSON mode, bounded retries, accurate HTTP status mapping, and latency/token tracking.
 - Optional Groq Whisper (`whisper-large-v3-turbo`) audio transcription in Video Intelligence.
 - Zero frontend secret exposure; secret-redacting log filters.
 

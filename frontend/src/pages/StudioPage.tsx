@@ -256,7 +256,7 @@ export function StudioPage() {
             onChange={(e) => setAllowPreviewFallback(e.target.checked)}
             className="rounded border-slate-600 accent-indigo-500"
           />
-          <span>Allow offline preview if GEMINI_API_KEY is unset</span>
+          <span>Offline preview fallback</span>
         </label>
       </div>
 
@@ -661,7 +661,6 @@ export function StudioPage() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-400">{idea.relevance_explanation}</p>
-                  <div className="mt-2 text-[10px] text-slate-500">Source: {idea.source_label}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button

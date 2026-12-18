@@ -7,7 +7,7 @@ All agents and transcription features route through a single backend module (`ba
 ## 2. Configuration & Runtime Model Validation
 
 - `GROQ_API_KEY`: Read from `.env` / process environment.
-- `GROQ_MODEL`: Configured primary text reasoning model (default in `.env.example`: `llama-3.3-70b-versatile`).
+- `GROQ_MODEL`: Configured Groq text reasoning model (default in `.env.example`: `openai/gpt-oss-120b`).
 - `GROQ_WHISPER_MODEL`: Configured audio transcription model (default: `whisper-large-v3-turbo`).
 - **Dynamic Validation:** On status check or first invocation, `GroqService.validate_model()` queries `client.models.list()` to verify whether `GROQ_MODEL` is active on the configured Groq account. If unavailable, it logs a clear warning and surfaces available model IDs rather than failing silently.
 

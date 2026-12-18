@@ -9,7 +9,7 @@ CreatorOS AI is a memory-powered, multi-agent autonomous operating system for co
 ## Key Capabilities
 
 - **Persistent Per-Creator Memory (Hindsight):** Isolated memory banks (`{HINDSIGHT_BANK_ID_PREFIX}_user_{user_id}`) using official `hindsight-client` (`retain`, `recall`, `reflect`, `list_memories`, `update_memory`, `clear_bank_memories`).
-- **Centralized Google Gemini Inference (`google-genai`):** Uses `gemini-3.8-flash` (configurable via `GEMINI_MODEL`) with runtime model validation (`models.list()`), Pydantic `response_schema` structured outputs, bounded retries, accurate HTTP status mapping, and latency/token logging.
+- **Centralized Google Gemini Inference (`google-genai`):** Uses `gemini-3.1-flash-lite` (configurable via `GEMINI_MODEL`) with runtime model validation (`models.list()`), Pydantic `response_schema` structured outputs, bounded retries, accurate HTTP status mapping, and latency/token logging.
 - **8-Agent Autonomous Orchestrator:** State-machine workflow (`pending` → `running` → `completed` / `failed` / `needs_review`) coordinating Creator Intelligence, Research & Trend, Content Strategy, Script Writer, Platform Adaptation, Brand Voice, Video Intelligence, and Performance Learning agents via structured JSON handoffs.
 - **AI Content Studio & Cross-Platform Adaptation:** Generates distinct formats for YouTube, Instagram, LinkedIn, X, and Facebook with inline editing, section regeneration, version history, duplicate warnings, and feedback learning.
 - **Video Intelligence Studio:** Validates uploads, extracts audio with FFmpeg + transcribes via Groq Whisper when configured, provides a full timestamped transcript import workflow when FFmpeg/Whisper is absent, enforces transcript-grounded timestamps, and enables clip boundary editing + FFmpeg clip export.
@@ -36,7 +36,7 @@ CreatorOS AI is a memory-powered, multi-agent autonomous operating system for co
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Framer Motion, Lucide Icons, React Router, Recharts, Axios
 - **Backend:** Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL (with SQLite local fallback)
-- **AI & Memory:** Google Gemini SDK (`google-genai`, `gemini-3.8-flash`), Hindsight SDK (`hindsight-client`), optional Groq SDK (`groq` for Whisper transcription)
+- **AI & Memory:** Google Gemini SDK (`google-genai`, `gemini-3.1-flash-lite`), Hindsight SDK (`hindsight-client`), optional Groq SDK (`groq` for Whisper transcription)
 - **Video:** FFmpeg + Groq Whisper (`whisper-large-v3-turbo`) + timestamped transcript fallback
 - **Testing:** Pytest + Vitest / React Testing Library
 
@@ -56,7 +56,7 @@ Fill in your credentials in `.env`:
 
 ```env
 GEMINI_API_KEY=your_google_gemini_api_key_here
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.1-flash-lite
 
 HINDSIGHT_API_URL=http://localhost:8888
 HINDSIGHT_API_KEY=
@@ -151,7 +151,7 @@ cd backend
 | Issue | Resolution |
 |---|---|
 | `GEMINI_API_KEY is not configured` (HTTP 503) | Add a valid `GEMINI_API_KEY` from Google AI Studio to `.env` and restart the backend, or enable the UI's *"Allow offline preview"* checkbox for structural testing. |
-| `Configured Gemini model was not found` (HTTP 404) | Set `GEMINI_MODEL=gemini-3.8-flash` (or check active models via `GET /api/v1/memory/gemini-status`). |
+| `Configured Gemini model was not found` (HTTP 404) | Set `GEMINI_MODEL=gemini-3.1-flash-lite` (or check active models via `GET /api/v1/memory/gemini-status`). |
 | `Hindsight Server Offline` | Start Hindsight via `docker compose up hindsight -d` (port `8888`) or point `HINDSIGHT_API_URL` to your Hindsight Cloud endpoint. CreatorOS stays usable via local DB preference fallback and truthfully displays sync status. |
 | `FFmpeg binary is not installed` | Install FFmpeg on PATH (or run via Docker Compose, which bundles FFmpeg). You can still test the full Video Intelligence pipeline using the **Import Timestamped Transcript** workflow. |
 | PostgreSQL connection refused | Verify `DATABASE_URL` credentials in `.env` or use the default `sqlite:///./creatoros_local.db` for local evaluation. |

@@ -7,7 +7,7 @@ All structured script, content, strategy, brand-voice, video-clip, and learning-
 ## 2. Configuration & Model Validation
 
 - `GEMINI_API_KEY`: Read from `.env` / process environment.
-- `GEMINI_MODEL`: Configured primary reasoning model (default in `.env.example`: `gemini-3.8-flash`).
+- `GEMINI_MODEL`: Configured primary reasoning model (default in `.env.example`: `gemini-3.1-flash-lite`).
 - `GEMINI_TIMEOUT_SECONDS`: Per-request timeout in seconds (converted to milliseconds for `types.HttpOptions(timeout=...)` and enforced with `asyncio.wait_for`).
 - `GEMINI_MAX_RETRIES`: Bounded retries on rate limits (`429`), transient `5xx` errors, timeouts, or malformed JSON responses.
 - **Dynamic Model Validation:** `GeminiService.validate_configured_model()` queries `client.aio.models.list()` (filtering for `generateContent` support) and reports whether `GEMINI_MODEL` is active on the provided API key (`GET /api/v1/memory/gemini-status`).

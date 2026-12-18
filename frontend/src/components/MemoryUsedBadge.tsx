@@ -6,13 +6,21 @@ interface Props {
   contributingAgents?: string[]
 }
 
+function sourceLabel(source: string): string {
+  if (source === 'offline_structural_preview') return 'Offline preview'
+  if (source.includes('gemini')) return 'Gemini AI'
+  if (source.includes('groq')) return 'Groq AI'
+  if (source.includes('demo') || source.includes('sample')) return 'Sample data'
+  return 'AI generated'
+}
+
 export function MemoryUsedBadge({ summary, generationSource, contributingAgents }: Props) {
   return (
     <div className="rounded-xl border border-indigo-500/30 bg-indigo-950/35 px-3.5 py-2.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold text-indigo-200">
           <Brain className="h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
-          <span>Memory attribution</span>
+          <span>How memory shaped this</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {generationSource && (
@@ -23,9 +31,7 @@ export function MemoryUsedBadge({ summary, generationSource, contributingAgents 
                   : 'border border-blue-500/30 bg-blue-500/15 text-blue-200'
               }`}
             >
-              {generationSource === 'offline_structural_preview'
-                ? 'Offline Structural Preview (No Gemini Key)'
-                : generationSource}
+              {sourceLabel(generationSource)}
             </span>
           )}
         </div>

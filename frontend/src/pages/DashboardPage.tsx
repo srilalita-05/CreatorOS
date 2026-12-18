@@ -155,9 +155,6 @@ export function DashboardPage() {
             <Brain className="h-4 w-4 text-indigo-400" aria-hidden="true" />
           </div>
           <div className="mt-2 text-sm font-semibold text-white">{data.memory_status.status_label}</div>
-          <div className="mt-1 truncate font-mono text-[11px] text-indigo-300">
-            Bank: {data.memory_status.bank_id}
-          </div>
           <div className="mt-2 text-xs text-slate-400 tabular-nums">
             {data.memory_status.total_events_logged} logged · {data.memory_status.synced_hindsight_events} synced
           </div>
@@ -169,10 +166,10 @@ export function DashboardPage() {
             <Cpu className="h-4 w-4 text-blue-400" aria-hidden="true" />
           </div>
           <div className="mt-2 text-sm font-semibold text-white">
-            {data.integrations.gemini_configured ? 'Key Configured' : 'Needs GEMINI_API_KEY'}
+            {data.integrations.gemini_configured ? 'Connected' : 'Not configured'}
           </div>
-          <div className="mt-1 truncate font-mono text-[11px] text-blue-300">
-            Model: {data.integrations.gemini_model}
+          <div className="mt-1 truncate text-[11px] text-blue-300">
+            {data.integrations.gemini_configured ? 'AI generation ready' : 'Offline preview mode'}
           </div>
           <div className="mt-2 text-xs text-slate-400 tabular-nums">
             {data.usage_summary.tokens_used.toLocaleString()} tokens used
@@ -203,9 +200,6 @@ export function DashboardPage() {
           </div>
           <div className="mt-1 text-xs text-slate-400">
             Cadence: {data.profile_summary?.posting_frequency || '—'}
-          </div>
-          <div className="mt-2 text-xs text-indigo-300">
-            FFmpeg: {data.integrations.ffmpeg_available ? 'Ready' : 'Transcript fallback mode'}
           </div>
         </Link>
       </section>
@@ -335,7 +329,7 @@ export function DashboardPage() {
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium text-white">{c.title}</div>
                     <div className="mt-0.5 text-xs text-slate-400">
-                      {c.platform} · {c.content_type} · {c.generation_source}
+                      {c.platform} · {c.content_type}
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-medium text-slate-200">

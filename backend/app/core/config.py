@@ -30,13 +30,13 @@ class Settings(BaseSettings):
 
     # Primary AI Inference (Google Gemini) for script & multi-agent generation
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-3.8-flash"
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_TIMEOUT_SECONDS: float = 45.0
     GEMINI_MAX_RETRIES: int = 2
 
     # Optional Groq configuration retained for Whisper audio transcription in Video Intelligence
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
     GROQ_WHISPER_MODEL: str = "whisper-large-v3-turbo"
     GROQ_TIMEOUT_SECONDS: float = 45.0
     GROQ_MAX_RETRIES: int = 2

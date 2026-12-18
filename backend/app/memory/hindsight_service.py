@@ -380,6 +380,8 @@ class HindsightMemoryService:
                 error_message="HINDSIGHT_API_URL is not configured.",
             )
 
+        await self.ensure_bank(user_id)
+
         def _do_recall():
             client = self._build_client()
             try:
@@ -480,6 +482,8 @@ class HindsightMemoryService:
                 error_message="HINDSIGHT_API_URL is not configured for Hindsight reflect.",
             )
 
+        await self.ensure_bank(user_id)
+
         def _do_reflect():
             client = self._build_client()
             try:
@@ -549,6 +553,8 @@ class HindsightMemoryService:
         error_message = ""
 
         if self.is_configured:
+            await self.ensure_bank(user_id)
+
             def _list():
                 client = self._build_client()
                 try:
