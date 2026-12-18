@@ -107,7 +107,21 @@ async def upload_video(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    content_bytes = await file.read()
+    max_bytes = settings.max_upload_bytes
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds {settings.MAX_UPLOAD_MB} MB upload limit.",
+            )
+        chunks.append(chunk)
+    content_bytes = b"".join(chunks)
     original_name, safe_name, stored_path = validate_and_store_upload(file, content_bytes)
     duration = await probe_duration_seconds(stored_path)
 

@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+from uuid import uuid4
 
 import bcrypt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -41,6 +43,7 @@ def create_access_token(
     now = datetime.now(timezone.utc)
     payload: Dict[str, Any] = {
         "sub": str(subject),
+        "jti": uuid4().hex,
         "iat": int(now.timestamp()),
         "exp": int((now + expire_delta).timestamp()),
     }
@@ -61,7 +64,7 @@ def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ):
-    from app.models.user import User
+    from app.models.user import RevokedToken, User
 
     if not credentials or not credentials.credentials:
         raise HTTPException(
@@ -82,6 +85,16 @@ def get_current_user(
             detail="Invalid or expired authentication token",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    jti = payload.get("jti")
+    if jti:
+        revoked = db.scalar(select(RevokedToken).where(RevokedToken.jti == str(jti)))
+        if revoked:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication token has been revoked",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
     user = db.get(User, user_id)
     if not user or not user.is_active:

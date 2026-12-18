@@ -272,6 +272,9 @@ def test_demo_login_and_reset_cycle(client):
     assert analytics.json()["data_integrity"]["has_sample_demo_data"] is True
     assert "Sample Demo Analytics" in analytics.json()["data_integrity"]["data_source_label"]
 
-    reset_res = client.post("/api/v1/demo/reset")
+    unauth_reset = client.post("/api/v1/demo/reset")
+    assert unauth_reset.status_code == 401
+
+    reset_res = client.post("/api/v1/demo/reset", headers=headers)
     assert reset_res.status_code == 200
     assert reset_res.json()["user"]["is_demo"] is True

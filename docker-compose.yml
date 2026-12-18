@@ -22,8 +22,8 @@ services:
     container_name: creatoros-hindsight
     restart: unless-stopped
     ports:
-      - "8888:8888"
-      - "9999:9999"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:9999:9999"
     environment:
       HINDSIGHT_API_LLM_PROVIDER: gemini
       HINDSIGHT_API_LLM_API_KEY: ${GEMINI_API_KEY:-}
@@ -44,7 +44,7 @@ services:
     environment:
       ENVIRONMENT: production
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-creatoros}:${POSTGRES_PASSWORD:-creatoros_pass}@postgres:5432/${POSTGRES_DB:-creatoros}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-to-a-long-random-secret-key-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
       CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:3000
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
@@ -67,7 +67,7 @@ services:
     container_name: creatoros-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - backend
 

@@ -63,6 +63,10 @@ def test_register_login_logout_and_invalid_credentials(client):
     logout = client.post("/api/v1/auth/logout", headers=headers)
     assert logout.status_code == 200
 
+    # Revoked token must no longer be accepted
+    me_after_logout = client.get("/api/v1/auth/me", headers=headers)
+    assert me_after_logout.status_code == 401
+
 
 def test_onboarding_persistence_and_user_isolation(client):
     # User 1 registers and completes onboarding

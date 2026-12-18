@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,6 +54,21 @@ class Settings(BaseSettings):
 
     RATE_LIMIT_AUTH_PER_MINUTE: int = 30
     RATE_LIMIT_AI_PER_MINUTE: int = 30
+
+    @model_validator(mode="after")
+    def _validate_production_secret(self):
+        if self.ENVIRONMENT.strip().lower() == "production":
+            secret = (self.JWT_SECRET_KEY or "").strip()
+            weak_defaults = {
+                "dev-only-change-before-production-creatoros-secret-key",
+                "change-this-to-a-long-random-secret-key-in-production",
+                "replace-with-a-strong-random-secret-at-least-32-chars",
+            }
+            if len(secret) < 32 or secret in weak_defaults or secret.startswith("replace-with"):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be set to a strong random value (at least 32 characters) in production."
+                )
+        return self
 
     @property
     def cors_origins_list(self) -> List[str]:
