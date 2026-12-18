@@ -1,8 +1,8 @@
 """
 Reproducible Evaluation: Stateless Generation (A) vs. Memory-Enabled CreatorOS Workflow (B).
 
-Runs only real configured integrations (Groq + Hindsight) or honestly reports
-unavailability when GROQ_API_KEY / HINDSIGHT_API_URL are not active in the environment.
+Runs only real configured integrations (Gemini + Hindsight) or honestly reports
+unavailability when GEMINI_API_KEY / HINDSIGHT_API_URL are not active in the environment.
 Never fabricates benchmark metrics.
 """
 
@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
-from app.llm.groq_client import GroqServiceError, groq_service
+from app.llm.gemini_client import GeminiServiceError, gemini_service
 from app.memory.hindsight_service import hindsight_service
 from app.services.demo_service import seed_or_reset_demo_user
 from app.workflows.orchestrator import orchestrator
@@ -72,18 +72,18 @@ async def main() -> None:
     try:
         hs_health = await hindsight_service.check_health()
         report: Dict[str, Any] = {
-            "groq_configured": groq_service.is_configured,
-            "groq_model": settings.GROQ_MODEL,
+            "gemini_configured": gemini_service.is_configured,
+            "gemini_model": settings.GEMINI_MODEL,
             "hindsight_configured": hs_health.configured,
             "hindsight_connected": hs_health.connected,
             "results": [],
         }
 
-        if not groq_service.is_configured:
-            report["status"] = "skipped_live_llm_no_groq_api_key"
+        if not gemini_service.is_configured:
+            report["status"] = "skipped_live_llm_no_gemini_api_key"
             report["note"] = (
-                "GROQ_API_KEY is not set in this environment. No synthetic benchmark numbers were generated. "
-                "Set GROQ_API_KEY and start Hindsight to execute the live Condition A vs Condition B comparison."
+                "GEMINI_API_KEY is not set in this environment. No synthetic benchmark numbers were generated. "
+                "Set GEMINI_API_KEY and start Hindsight to execute the live Condition A vs Condition B comparison."
             )
             print(json.dumps(report, indent=2))
             return
@@ -94,7 +94,7 @@ async def main() -> None:
             # Condition A: Stateless prompt only
             t0 = time.perf_counter()
             try:
-                stateless = await groq_service.generate_structured(
+                stateless = await gemini_service.generate_structured(
                     system_prompt="You are a general social media assistant with no user memory.",
                     user_prompt=task["prompt"],
                     response_model=_StatelessOut,
@@ -103,7 +103,7 @@ async def main() -> None:
                 a_latency = int((time.perf_counter() - t0) * 1000)
                 a_blob = f"{stateless.data.title} {stateless.data.hook} {stateless.data.body} {stateless.data.language_style}"
                 a_score = _score_output(a_blob, task)
-            except GroqServiceError as exc:
+            except GeminiServiceError as exc:
                 a_latency = 0
                 a_score = {"error": exc.message}
 

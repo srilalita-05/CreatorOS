@@ -118,7 +118,7 @@ export function AnalyticsPage() {
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Offline preview if no Groq key
+            Offline preview if no Gemini key
           </label>
           <button
             type="button"

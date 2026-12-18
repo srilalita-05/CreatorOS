@@ -256,7 +256,7 @@ export function StudioPage() {
             onChange={(e) => setAllowPreviewFallback(e.target.checked)}
             className="rounded border-slate-600 accent-indigo-500"
           />
-          <span>Allow offline preview if GROQ_API_KEY is unset</span>
+          <span>Allow offline preview if GEMINI_API_KEY is unset</span>
         </label>
       </div>
 

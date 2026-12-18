@@ -247,7 +247,7 @@ export function MemoryPage() {
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Allow offline preview if GROQ_API_KEY unset
+            Allow offline preview if GEMINI_API_KEY unset
           </label>
         </div>
 

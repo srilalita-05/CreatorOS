@@ -48,7 +48,7 @@ async def run_orchestration(
     )
     if result.status == "failed":
         raise HTTPException(
-            status_code=503 if "GROQ_API_KEY" in result.error_message else 502,
+            status_code=result.error_status_code or (503 if "GEMINI_API_KEY" in result.error_message else 502),
             detail={
                 "message": result.error_message,
                 "agent_run_id": result.id,

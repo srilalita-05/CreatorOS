@@ -4,7 +4,8 @@ def test_health_endpoint(client):
     body = res.json()
     assert body["status"] == "ok"
     assert body["database_connected"] is True
-    assert "groq_model" in body
+    assert "gemini_model" in body
+    assert "gemini_configured" in body
 
 
 def test_protected_routes_reject_unauthorized(client):

@@ -17,6 +17,7 @@ from app.models.creator import CreatorPreference, CreatorProfile
 logger = logging.getLogger("creatoros.hindsight")
 
 SENSITIVE_PATTERNS = [
+    re.compile(r"AIza[0-9A-Za-z\-_]+"),
     re.compile(r"gsk_[A-Za-z0-9]+"),
     re.compile(r"hsk_[A-Za-z0-9]+"),
     re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),

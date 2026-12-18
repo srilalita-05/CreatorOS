@@ -264,7 +264,7 @@ async def analyze_video_for_clips(
     )
     if run.status == "failed":
         raise HTTPException(
-            status_code=503 if "GROQ_API_KEY" in run.error_message else 502,
+            status_code=run.error_status_code or (503 if "GEMINI_API_KEY" in run.error_message else 502),
             detail=run.error_message,
         )
 

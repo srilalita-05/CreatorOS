@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import rate_limit_dependency
 from app.core.security import get_current_user
-from app.llm.groq_client import GroqServiceError, groq_service
+from app.llm.gemini_client import GeminiServiceError, gemini_service
 from app.memory.hindsight_service import hindsight_service
 from app.models.content import ContentFeedback, ContentIdea, ContentItem, ContentVersion
 from app.models.user import User
@@ -100,7 +100,7 @@ async def generate_ideas(
     )
     if run.status == "failed":
         raise HTTPException(
-            status_code=503 if "GROQ_API_KEY" in run.error_message else 502,
+            status_code=run.error_status_code or (503 if "GEMINI_API_KEY" in run.error_message else 502),
             detail=run.error_message,
         )
 
@@ -198,14 +198,14 @@ async def generate_content_package(
     )
     if run.status == "failed":
         raise HTTPException(
-            status_code=503 if "GROQ_API_KEY" in run.error_message else 502,
+            status_code=run.error_status_code or (503 if "GEMINI_API_KEY" in run.error_message else 502),
             detail=run.error_message,
         )
 
     used_preview = any(
         msg.model_used == "offline_structural_preview" for msg in run.messages
     )
-    gen_source = "offline_structural_preview" if used_preview else "groq_llm"
+    gen_source = "offline_structural_preview" if used_preview else "gemini_llm"
 
     script_out = run.final_output_json.get("ScriptWriterAgent", {})
     adapt_out = run.final_output_json.get("PlatformAdaptationAgent", {})
@@ -330,11 +330,11 @@ async def regenerate_content_section(
     )
     mems = [m.text for m in (recall_res.hindsight_memories or recall_res.relational_fallback_facts)]
 
-    if not groq_service.is_configured:
+    if not gemini_service.is_configured:
         if not payload.allow_preview_fallback:
             raise HTTPException(
                 status_code=503,
-                detail="GROQ_API_KEY is not configured for section regeneration.",
+                detail="GEMINI_API_KEY is not configured for section regeneration.",
             )
         revised = f"[{item.language} Revised {payload.section.upper()}] {getattr(item, payload.section) if payload.section != 'hashtags' else ' '.join(item.hashtags)} — tailored per: {payload.instruction}"
     else:
@@ -344,7 +344,7 @@ async def regenerate_content_section(
                 if payload.section == "hashtags"
                 else getattr(item, payload.section)
             )
-            res = await groq_service.generate_structured(
+            res = await gemini_service.generate_structured(
                 system_prompt=(
                     f"You are revising ONLY the '{payload.section}' section of a {item.platform} post in '{item.language}' ({item.tone}). "
                     "Respect all recalled creator memories."
@@ -358,7 +358,7 @@ async def regenerate_content_section(
                 temperature=0.5,
             )
             revised = res.data.revised_text
-        except GroqServiceError as exc:
+        except GeminiServiceError as exc:
             raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
     if payload.section == "hashtags":

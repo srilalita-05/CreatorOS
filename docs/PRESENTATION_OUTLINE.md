@@ -11,7 +11,7 @@
 
 ## Slide 3: CreatorOS AI Solution
 - *"Your AI creator partner that learns and grows with you."*
-- Full-stack autonomous creator workspace combining **Hindsight persistent memory** + **Groq multi-agent inference**.
+- Full-stack autonomous creator workspace combining **Hindsight persistent memory** + **Google Gemini multi-agent inference**.
 
 ## Slide 4: Multi-Agent Architecture
 - Central **Creator Orchestrator** (`pending` → `running` → `completed` / `needs_review` / `failed`).
@@ -23,8 +23,9 @@
 - Explicit **Retain** (onboarding, feedback lessons, rejected ideas), **Recall** (pre-generation grounding), and **Reflect** (cross-session synthesis).
 - Full creator governance: inspect facts vs AI inferences, invalidate/edit records, clear bank.
 
-## Slide 6: Groq Integration
-- Centralized `GroqService` with runtime model verification (`models.list()`), strict JSON mode, bounded retries, latency/token tracking, and Whisper (`whisper-large-v3-turbo`) audio transcription.
+## Slide 6: Google Gemini & Whisper Integration
+- Centralized `GeminiService` (`google-genai`, `gemini-3.8-flash`) with runtime model verification (`models.list()`), Pydantic `response_schema` JSON mode, bounded retries, accurate HTTP status mapping, and latency/token tracking.
+- Optional Groq Whisper (`whisper-large-v3-turbo`) audio transcription in Video Intelligence.
 - Zero frontend secret exposure; secret-redacting log filters.
 
 ## Slide 7: Live Workflow & Memory-Learning Demo

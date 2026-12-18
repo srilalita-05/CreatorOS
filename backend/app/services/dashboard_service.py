@@ -127,7 +127,8 @@ def get_dashboard_overview(
     ) or 0
     tokens_used = db.scalar(
         select(func.coalesce(func.sum(UsageRecord.units), 0)).where(
-            UsageRecord.user_id == user.id, UsageRecord.action_type == "groq_tokens"
+            UsageRecord.user_id == user.id,
+            UsageRecord.action_type.in_(["llm_tokens", "groq_tokens"]),
         )
     ) or 0
     videos_processed = db.scalar(
@@ -143,8 +144,10 @@ def get_dashboard_overview(
     )
 
     integrations = IntegrationStatusSummary(
+        gemini_configured=bool(settings.GEMINI_API_KEY.strip()),
+        gemini_model=settings.GEMINI_MODEL,
         groq_configured=bool(settings.GROQ_API_KEY.strip()),
-        groq_model=settings.GROQ_MODEL,
+        groq_model=settings.GROQ_WHISPER_MODEL,
         hindsight_configured=hindsight_configured,
         hindsight_connected=hindsight_connected,
         ffmpeg_available=is_ffmpeg_available(),

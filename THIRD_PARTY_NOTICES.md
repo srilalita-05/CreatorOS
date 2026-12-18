@@ -15,7 +15,8 @@ CreatorOS AI uses open-source libraries and external APIs/SDKs. Respect all appl
 | `python-jose` | JWT signing and verification | MIT License |
 | `bcrypt` | Password hashing | Apache-2.0 License |
 | `python-multipart` | Multipart file upload parsing | Apache-2.0 License |
-| `groq` | Official Groq Python SDK | Apache-2.0 License |
+| `google-genai` | Official Google Gemini Python SDK | Apache-2.0 License |
+| `groq` | Official Groq Python SDK (optional Whisper transcription) | Apache-2.0 License |
 | `hindsight-client` | Official Hindsight Memory Python SDK | Apache-2.0 / MIT (per Vectorize package metadata) |
 | `httpx` | HTTP client | BSD-3-Clause License |
 | `pytest` / `pytest-asyncio` | Automated test runner | MIT / Apache-2.0 |

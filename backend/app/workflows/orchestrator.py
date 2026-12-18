@@ -71,7 +71,7 @@ WORKFLOW_PIPELINES: Dict[str, List[str]] = {
 }
 
 
-def serialize_agent_run(run: AgentRun) -> AgentRunResponse:
+def serialize_agent_run(run: AgentRun, error_status_code: int = 0) -> AgentRunResponse:
     return AgentRunResponse(
         id=run.id,
         workflow_type=run.workflow_type,
@@ -84,6 +84,7 @@ def serialize_agent_run(run: AgentRun) -> AgentRunResponse:
         memory_used_summary=run.memory_used_summary,
         total_duration_ms=run.total_duration_ms,
         error_message=run.error_message,
+        error_status_code=error_status_code,
         final_output_json=run.final_output_json or {},
         created_at=run.created_at,
         completed_at=run.completed_at,
@@ -112,7 +113,7 @@ def serialize_agent_run(run: AgentRun) -> AgentRunResponse:
 
 
 class CreatorOrchestrator:
-    """State-machine orchestrator coordinating Hindsight memory + specialized Groq agents."""
+    """State-machine orchestrator coordinating Hindsight memory + specialized Gemini agents."""
 
     async def execute_workflow(
         self,
@@ -298,6 +299,7 @@ class CreatorOrchestrator:
         handoffs: Dict[str, AgentHandoff] = {}
         total_tokens = 0
         failed_agent_err = ""
+        failed_status_code = 0
         needs_review = False
 
         for idx, agent_name in enumerate(selected_agent_names, start=1):
@@ -351,6 +353,7 @@ class CreatorOrchestrator:
 
             if handoff.status == "failed":
                 failed_agent_err = f"{agent_name} failed: {handoff.error_message}"
+                failed_status_code = handoff.error_status_code or 502
                 break
             if handoff.status == "needs_review":
                 needs_review = True
@@ -409,7 +412,7 @@ class CreatorOrchestrator:
                 UsageRecord(
                     user_id=user.id,
                     plan_id=user.plan_id,
-                    action_type="groq_tokens",
+                    action_type="llm_tokens",
                     units=total_tokens,
                     metadata_json={"workflow_type": workflow_type},
                 )
@@ -435,7 +438,7 @@ class CreatorOrchestrator:
 
         db.commit()
         db.refresh(run)
-        return serialize_agent_run(run)
+        return serialize_agent_run(run, error_status_code=failed_status_code)
 
 
 orchestrator = CreatorOrchestrator()

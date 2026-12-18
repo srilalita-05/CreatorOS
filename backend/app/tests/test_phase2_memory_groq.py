@@ -220,8 +220,8 @@ def test_before_after_memory_demo_endpoint_with_real_flow(client, monkeypatch):
     )
     headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
 
-    # Without GROQ_API_KEY and allow_preview_fallback=False, returns honest 503
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
+    # Without GEMINI_API_KEY and allow_preview_fallback=False, returns honest 503
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     err_res = client.post(
         "/api/v1/memory/before-after-demo",
         json={"allow_preview_fallback": False},
@@ -229,8 +229,8 @@ def test_before_after_memory_demo_endpoint_with_real_flow(client, monkeypatch):
     )
     assert err_res.status_code == 503
 
-    # With mocked Groq + Hindsight, demonstrates full Session 1 -> Retain -> Recall -> Session 2 adaptation
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_fake_for_unit_test")
+    # With mocked Gemini + Hindsight, demonstrates full Session 1 -> Retain -> Recall -> Session 2 adaptation
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaFakeKeyForUnitTest123456")
     monkeypatch.setattr(settings, "HINDSIGHT_API_URL", "http://localhost:8888")
 
     call_count = {"n": 0}
@@ -248,7 +248,7 @@ def test_before_after_memory_demo_endpoint_with_real_flow(client, monkeypatch):
                         "target_fit_reason": "Generic default",
                     }
                 ),
-                model_used="llama-3.3-70b-versatile",
+                model_used="gemini-3.8-flash",
             )
         return SimpleNamespace(
             data=SimpleNamespace(
@@ -260,11 +260,11 @@ def test_before_after_memory_demo_endpoint_with_real_flow(client, monkeypatch):
                     "target_fit_reason": "Adapted to recalled student & Telugu-English directive",
                 }
             ),
-            model_used="llama-3.3-70b-versatile",
+            model_used="gemini-3.8-flash",
         )
 
     with (
-        patch("app.api.routes.memory.groq_service.generate_structured", side_effect=fake_generate_structured),
+        patch("app.api.routes.memory.gemini_service.generate_structured", side_effect=fake_generate_structured),
         patch(
             "app.api.routes.memory.hindsight_service.retain_memory",
             new=AsyncMock(

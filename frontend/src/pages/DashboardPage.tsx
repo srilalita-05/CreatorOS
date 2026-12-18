@@ -165,14 +165,14 @@ export function DashboardPage() {
 
         <Link to="/agents" className="glass-panel rounded-2xl p-5 transition-colors hover:border-blue-500/45">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Groq Inference Engine</span>
+            <span>Gemini Inference Engine</span>
             <Cpu className="h-4 w-4 text-blue-400" aria-hidden="true" />
           </div>
           <div className="mt-2 text-sm font-semibold text-white">
-            {data.integrations.groq_configured ? 'Key Configured' : 'Needs GROQ_API_KEY'}
+            {data.integrations.gemini_configured ? 'Key Configured' : 'Needs GEMINI_API_KEY'}
           </div>
           <div className="mt-1 truncate font-mono text-[11px] text-blue-300">
-            Model: {data.integrations.groq_model}
+            Model: {data.integrations.gemini_model}
           </div>
           <div className="mt-2 text-xs text-slate-400 tabular-nums">
             {data.usage_summary.tokens_used.toLocaleString()} tokens used

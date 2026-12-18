@@ -4,7 +4,7 @@
 
 ## 1. Architectural Overview
 
-CreatorOS AI is a full-stack, memory-powered autonomous creator operating system built around **Groq LLM inference** and **Hindsight persistent memory**. Instead of behaving as a stateless prompt wrapper, CreatorOS AI maintains isolated, per-creator long-term memory banks in Hindsight, orchestrates specialized agents via structured JSON handoffs, persists content lifecycles in a relational database (PostgreSQL primary, SQLite local fallback), and surfaces transparent agent execution traces and memory attributions in a modern dark-navy SaaS workspace.
+CreatorOS AI is a full-stack, memory-powered autonomous creator operating system built around **Google Gemini inference** and **Hindsight persistent memory**. Instead of behaving as a stateless prompt wrapper, CreatorOS AI maintains isolated, per-creator long-term memory banks in Hindsight, orchestrates specialized agents via structured JSON handoffs, persists content lifecycles in a relational database (PostgreSQL primary, SQLite local fallback), and surfaces transparent agent execution traces and memory attributions in a modern dark-navy SaaS workspace.
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,9 @@ flowchart LR
     API --> ORCH["Creator Orchestrator Workflow"]
     ORCH --> MEM["Hindsight Memory Service (Retain / Recall / Reflect)"]
     ORCH --> AGENTS["8 Specialized Agents (Structured JSON)"]
-    AGENTS --> GROQ["Centralized Groq Client (Chat + Whisper)"]
+    AGENTS --> GEMINI["Centralized Gemini Client (google-genai)"]
     MEM -->|Per-Creator Bank: prefix_user_id| HINDSIGHT["Hindsight Memory Server"]
-    GROQ --> GROQAPI["Groq Cloud API"]
+    GEMINI --> GEMINIAPI["Google Gemini API"]
     API --> DB["SQLAlchemy 2.0 + Alembic (PostgreSQL / SQLite)"]
     API --> VIDEO["Video Service (FFmpeg + Whisper / Transcript Fallback)"]
 ```
@@ -28,7 +28,7 @@ flowchart LR
    - Backend saves relational profile/preferences/social targets and retains durable creator onboarding facts in Hindsight under the isolated creator bank.
 2. **Memory-Powered Content Studio & Cross-Platform Adaptation**
    - Creator enters a topic, selects target platforms (`YouTube`, `Instagram`, `LinkedIn`, `Facebook`, `X`), format, language, and tone.
-   - Orchestrator triggers **Hindsight Recall** (or **Reflect** for deep strategy synthesis), coordinates relevant specialized agents via Groq structured JSON, validates brand voice alignment, and returns tailored platform packages plus a transparent `"Memory used"` explanation and live Agent Execution Trace.
+   - Orchestrator triggers **Hindsight Recall** (or **Reflect** for deep strategy synthesis), coordinates relevant specialized agents via Google Gemini structured JSON, validates brand voice alignment, and returns tailored platform packages plus a transparent `"Memory used"` explanation and live Agent Execution Trace.
    - Creator edits, regenerates sections, saves drafts (`ContentItems` + `ContentVersions`), approves, or submits feedback.
 3. **Feedback & Cross-Session Learning Loop**
    - Creator rates generated content (`1–5`), notes what worked or didn't (e.g., *"I prefer Telugu-English explanations for college students, avoid overly technical intros, give practical examples"*).

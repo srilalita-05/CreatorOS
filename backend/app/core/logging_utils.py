@@ -6,7 +6,9 @@ from typing import Iterable
 class SecretRedactingFilter(logging.Filter):
     """Ensure API secrets, Bearer tokens, and JWT keys are never written to logs."""
 
-    TOKEN_PATTERN = re.compile(r"(Bearer\s+[A-Za-z0-9\-._~+/]+=*|gsk_[A-Za-z0-9]+|hsk_[A-Za-z0-9]+)")
+    TOKEN_PATTERN = re.compile(
+        r"(Bearer\s+[A-Za-z0-9\-._~+/]+=*|AIza[0-9A-Za-z\-_]+|gsk_[A-Za-z0-9]+|hsk_[A-Za-z0-9]+)"
+    )
 
     def __init__(self, secrets: Iterable[str] = ()):
         super().__init__()

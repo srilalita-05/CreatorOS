@@ -136,7 +136,7 @@ export function AgentsPage() {
               onChange={(e) => setAllowFallback(e.target.checked)}
               className="accent-indigo-500"
             />
-            Allow offline structural preview if GROQ_API_KEY is unset
+            Allow offline structural preview if GEMINI_API_KEY is unset
           </label>
           <button
             type="submit"

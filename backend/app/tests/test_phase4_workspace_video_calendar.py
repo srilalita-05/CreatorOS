@@ -16,7 +16,7 @@ def _auth(client, email: str):
 
 def test_content_studio_versioning_duplicates_and_feedback(client, monkeypatch):
     headers = _auth(client, "studio1@example.com")
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_123")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaFakeKeyForUnitTest123456")
 
     # 1. Manual draft + edit creates version 2
     c1 = client.post(
@@ -141,7 +141,7 @@ def test_video_upload_validation_transcript_timestamp_integrity_and_download_gat
     assert tr.status_code == 201
     video_id = tr.json()["id"]
 
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_123")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaFakeKeyForUnitTest123456")
 
     async def fake_video_groq(*, system_prompt, user_prompt, response_model, **_kwargs):
         name = response_model.__name__
@@ -180,14 +180,14 @@ def test_video_upload_validation_transcript_timestamp_integrity_and_download_gat
             )
         return SimpleNamespace(
             data=data,
-            model_used="llama-3.3-70b-versatile",
+            model_used="gemini-3.8-flash",
             latency_ms=50,
             prompt_tokens=20,
             completion_tokens=20,
             total_tokens=40,
         )
 
-    with patch("app.agents.base.groq_service.generate_structured", side_effect=fake_video_groq):
+    with patch("app.agents.base.gemini_service.generate_structured", side_effect=fake_video_groq):
         analyzed = client.post(
             f"/api/v1/video/{video_id}/analyze",
             headers=headers,

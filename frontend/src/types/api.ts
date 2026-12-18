@@ -208,6 +208,8 @@ export interface UsageSummary {
 }
 
 export interface IntegrationStatusSummary {
+  gemini_configured: boolean
+  gemini_model: string
   groq_configured: boolean
   groq_model: string
   hindsight_configured: boolean

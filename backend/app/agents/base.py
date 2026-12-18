@@ -5,7 +5,7 @@ from typing import Any, Callable, Dict, List, Optional, Type, TypeVar
 
 from pydantic import BaseModel
 
-from app.llm.groq_client import GroqServiceError, GroqUnavailableError, groq_service
+from app.llm.gemini_client import GeminiServiceError, GeminiUnavailableError, gemini_service
 from app.memory.hindsight_service import RecalledMemoryItem
 from app.schemas.agent import AgentHandoff
 
@@ -66,10 +66,10 @@ class BaseAgent(ABC):
         start = time.perf_counter()
 
         try:
-            if not groq_service.is_configured:
-                raise GroqUnavailableError()
+            if not gemini_service.is_configured:
+                raise GeminiUnavailableError()
 
-            res = await groq_service.generate_structured(
+            res = await gemini_service.generate_structured(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
                 response_model=response_model,
@@ -88,7 +88,7 @@ class BaseAgent(ABC):
                 tokens_used=res.total_tokens,
                 duration_ms=res.latency_ms,
             )
-        except GroqServiceError as exc:
+        except GeminiServiceError as exc:
             if ctx.allow_preview_fallback and fallback_builder is not None:
                 preview_data = fallback_builder()
                 elapsed = int((time.perf_counter() - start) * 1000)
@@ -99,7 +99,7 @@ class BaseAgent(ABC):
                     structured_output=preview_data.model_dump(),
                     evidence_or_memory_refs=ctx.evidence_refs(),
                     validation_warnings=[
-                        f"Offline structural preview used because Groq is unavailable: {exc.message}"
+                        f"Offline structural preview used because Gemini is unavailable: {exc.message}"
                     ],
                     next_recommended_action=next_recommended_action,
                     model_used="offline_structural_preview",
@@ -114,9 +114,10 @@ class BaseAgent(ABC):
                 structured_output={},
                 evidence_or_memory_refs=ctx.evidence_refs(),
                 validation_warnings=[exc.message],
-                next_recommended_action="Configure valid GROQ_API_KEY or retry.",
+                next_recommended_action="Configure valid GEMINI_API_KEY and GEMINI_MODEL, or retry.",
                 model_used="",
                 tokens_used=0,
                 duration_ms=elapsed,
                 error_message=exc.message,
+                error_status_code=exc.status_code,
             )

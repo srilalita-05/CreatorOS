@@ -77,6 +77,8 @@ class UsageSummary(BaseModel):
 
 
 class IntegrationStatusSummary(BaseModel):
+    gemini_configured: bool
+    gemini_model: str
     groq_configured: bool
     groq_model: str
     hindsight_configured: bool

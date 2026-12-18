@@ -24,7 +24,7 @@ export function MemoryUsedBadge({ summary, generationSource, contributingAgents 
               }`}
             >
               {generationSource === 'offline_structural_preview'
-                ? 'Offline Structural Preview (No Groq Key)'
+                ? 'Offline Structural Preview (No Gemini Key)'
                 : generationSource}
             </span>
           )}

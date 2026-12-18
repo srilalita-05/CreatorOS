@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from app.core.config import settings
-from app.llm.groq_client import GroqTimeoutError
+from app.llm.gemini_client import GeminiTimeoutError
 
 
 def _register_and_onboard(client, email: str):
@@ -40,7 +40,7 @@ def _register_and_onboard(client, email: str):
 
 def test_agent_catalog_and_orchestration_selection_and_handoffs(client, monkeypatch):
     headers = _register_and_onboard(client, "orch1@example.com")
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_key_123456")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaFakeKeyForUnitTest123456")
 
     async def fake_generate_structured(*, system_prompt, user_prompt, response_model, **_kwargs):
         name = response_model.__name__
@@ -130,7 +130,7 @@ def test_agent_catalog_and_orchestration_selection_and_handoffs(client, monkeypa
 
         return SimpleNamespace(
             data=data,
-            model_used="llama-3.3-70b-versatile",
+            model_used="gemini-3.8-flash",
             latency_ms=120,
             prompt_tokens=100,
             completion_tokens=80,
@@ -138,7 +138,7 @@ def test_agent_catalog_and_orchestration_selection_and_handoffs(client, monkeypa
         )
 
     with (
-        patch("app.agents.base.groq_service.generate_structured", side_effect=fake_generate_structured),
+        patch("app.agents.base.gemini_service.generate_structured", side_effect=fake_generate_structured),
         patch(
             "app.workflows.orchestrator.hindsight_service.recall_memories",
             new=AsyncMock(
@@ -232,11 +232,11 @@ def test_agent_catalog_and_orchestration_selection_and_handoffs(client, monkeypa
 
 def test_orchestrator_records_workflow_failures_honestly(client, monkeypatch):
     headers = _register_and_onboard(client, "orch_fail@example.com")
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_key_123456")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaFakeKeyForUnitTest123456")
 
     with patch(
-        "app.agents.base.groq_service.generate_structured",
-        side_effect=GroqTimeoutError("Groq API request timed out."),
+        "app.agents.base.gemini_service.generate_structured",
+        side_effect=GeminiTimeoutError("Gemini API request timed out."),
     ):
         res = client.post(
             "/api/v1/agents/orchestrate",
@@ -246,7 +246,7 @@ def test_orchestrator_records_workflow_failures_honestly(client, monkeypatch):
                 "request_text": "Write a Reel script on Git workflows",
             },
         )
-        assert res.status_code == 502
+        assert res.status_code == 504
         detail = res.json()["detail"]
         assert "timed out" in detail["message"].lower()
         run_id = detail["agent_run_id"]

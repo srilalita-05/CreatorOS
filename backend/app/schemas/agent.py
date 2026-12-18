@@ -18,6 +18,7 @@ class AgentHandoff(BaseModel):
     tokens_used: int = 0
     duration_ms: int = 0
     error_message: str = ""
+    error_status_code: int = 0
 
 
 # --- Specialized Agent Output Contracts ---
@@ -172,6 +173,7 @@ class AgentRunResponse(BaseModel):
     memory_used_summary: str
     total_duration_ms: int
     error_message: str
+    error_status_code: int = 0
     final_output_json: Dict[str, Any]
     created_at: datetime
     completed_at: Optional[datetime] = None

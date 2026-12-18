@@ -7,7 +7,8 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import rate_limit_dependency
 from app.core.security import get_current_user
-from app.llm.groq_client import GroqServiceError, groq_service
+from app.llm.gemini_client import GeminiServiceError, gemini_service
+from app.llm.groq_client import groq_service
 from app.memory.hindsight_service import hindsight_service
 from app.models.content import ContentFeedback
 from app.models.creator import CreatorPreference
@@ -22,7 +23,7 @@ from app.schemas.memory import (
     MemoryRetainRequest,
 )
 
-router = APIRouter(prefix="/memory", tags=["Hindsight Memory & Groq"])
+router = APIRouter(prefix="/memory", tags=["Hindsight Memory & Gemini"])
 
 _ai_limit = rate_limit_dependency("ai_memory", lambda: settings.RATE_LIMIT_AI_PER_MINUTE)
 
@@ -45,6 +46,11 @@ async def memory_status(current_user: User = Depends(get_current_user)):
         "api_url": health.api_url,
         "message": health.message,
     }
+
+
+@router.get("/gemini-status")
+async def gemini_status(_current_user: User = Depends(get_current_user)):
+    return await gemini_service.validate_configured_model()
 
 
 @router.get("/groq-status")
@@ -164,18 +170,18 @@ async def run_before_after_memory_demo(
     db: Session = Depends(get_db),
 ):
     """Demonstrates Session 1 (no feedback memory) -> Retain feedback -> Session 2 (memory-adapted)."""
-    use_groq = groq_service.is_configured
+    use_gemini = gemini_service.is_configured
 
-    if not use_groq and not payload.allow_preview_fallback:
+    if not use_gemini and not payload.allow_preview_fallback:
         raise HTTPException(
             status_code=503,
-            detail="GROQ_API_KEY is not configured. Add GROQ_API_KEY in .env or pass allow_preview_fallback=true to inspect structural preview.",
+            detail="GEMINI_API_KEY is not configured. Add GEMINI_API_KEY in .env or pass allow_preview_fallback=true to inspect structural preview.",
         )
 
     # 1. Session 1 — Stateless Baseline (intentionally ignores prior feedback)
-    if use_groq:
+    if use_gemini:
         try:
-            s1_res = await groq_service.generate_structured(
+            s1_res = await gemini_service.generate_structured(
                 system_prompt=(
                     "You are a generic social media assistant with NO creator memory. "
                     "Generate a standard English Instagram Reel concept."
@@ -186,14 +192,14 @@ async def run_before_after_memory_demo(
             )
             session_1 = BeforeAfterSessionOutput(
                 **s1_res.data.model_dump(),
-                generation_source=f"groq:{s1_res.model_used}",
+                generation_source=f"gemini:{s1_res.model_used}",
             )
-        except GroqServiceError as exc:
+        except GeminiServiceError as exc:
             if not payload.allow_preview_fallback:
                 raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-            use_groq = False
+            use_gemini = False
 
-    if not use_groq:
+    if not use_gemini:
         session_1 = BeforeAfterSessionOutput(
             title="Top 5 AI Productivity Frameworks for Modern Professionals",
             hook="Large language models utilize transformer attention mechanisms to optimize your daily enterprise workflow.",
@@ -204,7 +210,7 @@ async def run_before_after_memory_demo(
             ],
             language_style="Formal Standard English",
             target_fit_reason="Generic stateless response without creator language, audience, or tone memory.",
-            generation_source="offline_structural_preview (GROQ_API_KEY unavailable)",
+            generation_source="offline_structural_preview (GEMINI_API_KEY unavailable)",
         )
 
     # 2. Retain Creator Feedback into DB + Hindsight
@@ -255,9 +261,9 @@ async def run_before_after_memory_demo(
 
     memory_block = "\n".join(f"- {m}" for m in memory_texts)
 
-    if use_groq:
+    if use_gemini:
         try:
-            s2_res = await groq_service.generate_structured(
+            s2_res = await gemini_service.generate_structured(
                 system_prompt=(
                     "You are CreatorOS AI with persistent Hindsight creator memory. "
                     "Strictly apply every recalled preference and feedback directive below."
@@ -271,14 +277,14 @@ async def run_before_after_memory_demo(
             )
             session_2 = BeforeAfterSessionOutput(
                 **s2_res.data.model_dump(),
-                generation_source=f"groq:{s2_res.model_used}",
+                generation_source=f"gemini:{s2_res.model_used}",
             )
-        except GroqServiceError as exc:
+        except GeminiServiceError as exc:
             if not payload.allow_preview_fallback:
                 raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-            use_groq = False
+            use_gemini = False
 
-    if not use_groq:
+    if not use_gemini:
         session_2 = BeforeAfterSessionOutput(
             title="College Exam & Assignment Survival: 3 Free AI Tricks (Telugu-English)",
             hook="Bro, 50-page PDF notes chadavadaniki night-out enduku? Ee 3 AI tools 10 minutes lo summary chestayi!",
@@ -289,7 +295,7 @@ async def run_before_after_memory_demo(
             ],
             language_style="Conversational Telugu-English",
             target_fit_reason="Adapted directly from recalled feedback: Telugu-English tone, practical college-student examples, no heavy tech intro.",
-            generation_source="offline_structural_preview (GROQ_API_KEY unavailable)",
+            generation_source="offline_structural_preview (GEMINI_API_KEY unavailable)",
         )
 
     hindsight_note = (

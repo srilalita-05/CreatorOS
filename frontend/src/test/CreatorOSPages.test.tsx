@@ -38,7 +38,7 @@ describe('CreatorOS Frontend Components & Views', () => {
     render(
       <MemoryUsedBadge
         summary="Personalized using 2 Hindsight memories: Telugu-English style"
-        generationSource="groq_llm"
+        generationSource="gemini_llm"
         contributingAgents={['CreatorIntelligenceAgent', 'ScriptWriterAgent']}
       />
     )

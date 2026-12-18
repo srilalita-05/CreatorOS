@@ -24,7 +24,12 @@ from app.core.logging_utils import configure_logging
 from app.services.plan_seed import ensure_default_plans
 
 logger = configure_logging(
-    secrets=[settings.GROQ_API_KEY, settings.HINDSIGHT_API_KEY, settings.JWT_SECRET_KEY]
+    secrets=[
+        settings.GEMINI_API_KEY,
+        settings.GROQ_API_KEY,
+        settings.HINDSIGHT_API_KEY,
+        settings.JWT_SECRET_KEY,
+    ]
 )
 
 

@@ -78,7 +78,7 @@ export function AuthPage() {
           </h1>
           <p className="max-w-[54ch] text-base leading-relaxed text-slate-300">
             Your AI creator partner that learns and grows with you. Persistent Hindsight memory
-            combined with Groq multi-agent orchestration so your AI stops forgetting your voice,
+            combined with Google Gemini multi-agent orchestration so your AI stops forgetting your voice,
             audience, and creative lessons.
           </p>
 
@@ -90,7 +90,7 @@ export function AuthPage() {
               </p>
             </div>
             <div className="glass-panel-subtle rounded-2xl p-4">
-              <div className="text-xs font-semibold text-blue-300">Groq Multi-Agent Core</div>
+              <div className="text-xs font-semibold text-blue-300">Gemini Multi-Agent Core</div>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">
                 Coordinated research, strategy, script writing, brand-voice check, and platform adaptation agents.
               </p>
