@@ -263,6 +263,13 @@ async def render_event_reel(
                 filter_parts.append(f"{video_map}[{wm_idx}:v]overlay=W-w-32:32[vwm]")
                 video_map = "[vwm]"
 
+        outro_start = max(1.0, total_video_duration - card_dur) if include_title_cards else total_video_duration
+        speaking_window = max(2.0, outro_start - intro_offset)
+        narration_speed = 1.0
+        if audio_plan.narration_path and audio_plan.narration_duration > speaking_window and speaking_window > 4.0:
+            narration_speed = min(1.32, max(1.0, (audio_plan.narration_duration + 0.15) / speaking_window))
+        subtitle_time_scale = 1.0 / narration_speed
+
         # 6. Optional Captions / Subtitles (.srt saved permanently + .ass burned into video)
         saved_srt_path: Optional[Path] = None
         cues = build_subtitle_cues(
@@ -272,6 +279,8 @@ async def render_event_reel(
             narration_script=str(storyboard_edl.get("narration_script") or ""),
             intro_offset=intro_offset,
             total_duration=total_video_duration,
+            caption_end_limit=(outro_start - 0.12) if include_title_cards else total_video_duration,
+            time_scale=subtitle_time_scale,
         )
         if cues:
             ass_local = tmp_dir / "captions.ass"
@@ -294,6 +303,7 @@ async def render_event_reel(
             slot_input_indices=slot_audio_meta,
             intro_offset=intro_offset,
             total_video_duration=total_video_duration,
+            narration_speed=narration_speed,
         )
         filter_parts.extend(audio_parts)
 

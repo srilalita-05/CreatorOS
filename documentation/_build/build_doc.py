@@ -114,6 +114,7 @@ thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
 th { background: #e3ebf6; color: #0f2a52; font-weight: 700; text-align: left; border: 1px solid #b9c6d8; padding: 4px 5px; vertical-align: top; }
 td { border: 1px solid #c9d3e0; padding: 4px 5px; vertical-align: top; word-break: break-word; }
+th:first-child, td:first-child { min-width: 14%; }
 blockquote { margin: 8px 0 10px 0; padding: 7px 10px; background: #f6f8fc; border-left: 3px solid #64748b; color: #334155; }
 img { display: block; max-width: 100%; max-height: 215mm; width: auto; height: auto; margin: 10px auto 4px auto; }
 p:has(> img) { page-break-inside: avoid; }

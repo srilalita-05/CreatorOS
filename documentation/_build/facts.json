@@ -766,6 +766,416 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/event-projects",
+      "name": "List Event Projects",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "array[EventProjectResponse]"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/event-projects",
+      "name": "Create Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventProjectCreateRequest"
+      },
+      "responses": {
+        "201": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/capabilities",
+      "name": "Event Reel Capabilities",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/music-tracks",
+      "name": "List Bundled Music Tracks",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/event-projects/{project_id}",
+      "name": "Delete Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}",
+      "name": "Get Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/event-projects/{project_id}",
+      "name": "Update Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventProjectUpdateRequest"
+      },
+      "responses": {
+        "200": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/event-projects/{project_id}/analyze",
+      "name": "Analyze Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventAnalyzeRequest"
+      },
+      "responses": {
+        "202": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/event-projects/{project_id}/assets",
+      "name": "Upload Project Assets",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "multipart/form-data",
+        "schema": "Body_upload_project_assets_api_v1_event_projects__project_id__assets_post"
+      },
+      "responses": {
+        "201": "array[ProjectMediaAssetResponse]",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/event-projects/{project_id}/assets/{asset_id}",
+      "name": "Delete Project Asset",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "asset_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}/assets/{asset_id}/file",
+      "name": "Stream Asset File",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "asset_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}/assets/{asset_id}/thumbnail",
+      "name": "Get Asset Thumbnail",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "asset_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}/file",
+      "name": "Stream Or Download Event Video",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "name": "download",
+          "in": "query",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}/jobs",
+      "name": "List Project Jobs",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "array[EventJobResponse]",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/event-projects/{project_id}/render",
+      "name": "Render Event Project",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventRenderRequest"
+      },
+      "responses": {
+        "202": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/event-projects/{project_id}/storyboard",
+      "name": "Update Event Storyboard",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventStoryboardUpdateRequest"
+      },
+      "responses": {
+        "200": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/event-projects/{project_id}/storyboard",
+      "name": "Generate Event Storyboard",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "EventStoryboardGenerateRequest"
+      },
+      "responses": {
+        "202": "EventProjectResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/event-projects/{project_id}/subtitles.srt",
+      "name": "Download Event Subtitles",
+      "tags": [
+        "Event Reel Agent"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/health",
       "name": "Health Check",
       "tags": [
@@ -1846,6 +2256,35 @@
         "generation_source"
       ],
       "title": "BeforeAfterSessionOutput"
+    },
+    "Body_upload_project_assets_api_v1_event_projects__project_id__assets_post": {
+      "properties": {
+        "asset_kind": {
+          "type": "string",
+          "enum": [
+            "video",
+            "voiceover",
+            "music",
+            "logo"
+          ],
+          "title": "Asset Kind",
+          "default": "video"
+        },
+        "files": {
+          "items": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream"
+          },
+          "type": "array",
+          "title": "Files"
+        }
+      },
+      "type": "object",
+      "required": [
+        "files"
+      ],
+      "title": "Body_upload_project_assets_api_v1_event_projects__project_id__assets_post"
     },
     "Body_upload_video_api_v1_video_upload_post": {
       "properties": {
@@ -3012,6 +3451,913 @@
       ],
       "title": "DashboardScheduleItem"
     },
+    "EventAnalyzeRequest": {
+      "properties": {
+        "force_reanalyze": {
+          "type": "boolean",
+          "title": "Force Reanalyze",
+          "default": false
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "EventAnalyzeRequest"
+    },
+    "EventJobResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "event_project_id": {
+          "type": "integer",
+          "title": "Event Project Id"
+        },
+        "job_type": {
+          "type": "string",
+          "title": "Job Type"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "progress_percent": {
+          "type": "integer",
+          "title": "Progress Percent"
+        },
+        "stage": {
+          "type": "string",
+          "title": "Stage"
+        },
+        "message": {
+          "type": "string",
+          "title": "Message"
+        },
+        "attempts": {
+          "type": "integer",
+          "title": "Attempts"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "title": "Max Attempts"
+        },
+        "error_message": {
+          "type": "string",
+          "title": "Error Message"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "event_project_id",
+        "job_type",
+        "status",
+        "progress_percent",
+        "stage",
+        "message",
+        "attempts",
+        "max_attempts",
+        "error_message",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "EventJobResponse"
+    },
+    "EventProjectCreateRequest": {
+      "properties": {
+        "event_name": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 2,
+          "title": "Event Name"
+        },
+        "event_description": {
+          "type": "string",
+          "maxLength": 5000,
+          "title": "Event Description",
+          "default": ""
+        },
+        "event_date": {
+          "type": "string",
+          "maxLength": 120,
+          "title": "Event Date",
+          "default": ""
+        },
+        "event_location": {
+          "type": "string",
+          "maxLength": 255,
+          "title": "Event Location",
+          "default": ""
+        },
+        "organizer": {
+          "type": "string",
+          "maxLength": 255,
+          "title": "Organizer",
+          "default": ""
+        },
+        "highlights": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "maxItems": 20,
+          "title": "Highlights"
+        },
+        "target_duration_seconds": {
+          "type": "integer",
+          "maximum": 300.0,
+          "minimum": 10.0,
+          "title": "Target Duration Seconds",
+          "default": 60
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1"
+          ],
+          "title": "Aspect Ratio",
+          "default": "9:16"
+        },
+        "style_preset": {
+          "type": "string",
+          "enum": [
+            "professional",
+            "cinematic",
+            "energetic",
+            "documentary",
+            "social_highlight"
+          ],
+          "title": "Style Preset",
+          "default": "professional"
+        },
+        "custom_instructions": {
+          "type": "string",
+          "maxLength": 4000,
+          "title": "Custom Instructions",
+          "default": ""
+        },
+        "audio_mode": {
+          "type": "string",
+          "enum": [
+            "narration_only",
+            "music_only",
+            "narration_and_music",
+            "silent"
+          ],
+          "title": "Audio Mode",
+          "default": "narration_and_music"
+        },
+        "narration_source": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "uploaded_voiceover",
+            "edge_tts",
+            "none"
+          ],
+          "title": "Narration Source",
+          "default": "auto"
+        },
+        "music_track_key": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Music Track Key",
+          "default": ""
+        },
+        "tts_voice": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 3,
+          "title": "Tts Voice",
+          "default": "en-US-AriaNeural"
+        },
+        "include_original_audio": {
+          "type": "boolean",
+          "title": "Include Original Audio",
+          "default": false
+        },
+        "captions_enabled": {
+          "type": "boolean",
+          "title": "Captions Enabled",
+          "default": true
+        },
+        "include_title_cards": {
+          "type": "boolean",
+          "title": "Include Title Cards",
+          "default": true
+        },
+        "use_event_logo": {
+          "type": "boolean",
+          "title": "Use Event Logo",
+          "default": true
+        },
+        "brand_color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Brand Color",
+          "default": "#4F46E5"
+        }
+      },
+      "type": "object",
+      "required": [
+        "event_name"
+      ],
+      "title": "EventProjectCreateRequest"
+    },
+    "EventProjectResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "event_name": {
+          "type": "string",
+          "title": "Event Name"
+        },
+        "event_description": {
+          "type": "string",
+          "title": "Event Description"
+        },
+        "event_date": {
+          "type": "string",
+          "title": "Event Date"
+        },
+        "event_location": {
+          "type": "string",
+          "title": "Event Location"
+        },
+        "organizer": {
+          "type": "string",
+          "title": "Organizer"
+        },
+        "highlights": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Highlights"
+        },
+        "target_duration_seconds": {
+          "type": "integer",
+          "title": "Target Duration Seconds"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "title": "Aspect Ratio"
+        },
+        "style_preset": {
+          "type": "string",
+          "title": "Style Preset"
+        },
+        "custom_instructions": {
+          "type": "string",
+          "title": "Custom Instructions"
+        },
+        "audio_mode": {
+          "type": "string",
+          "title": "Audio Mode"
+        },
+        "narration_source": {
+          "type": "string",
+          "title": "Narration Source"
+        },
+        "voiceover_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Voiceover Asset Id"
+        },
+        "music_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Music Asset Id"
+        },
+        "logo_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Logo Asset Id"
+        },
+        "tts_audio_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tts Audio Id"
+        },
+        "music_track_key": {
+          "type": "string",
+          "title": "Music Track Key"
+        },
+        "tts_voice": {
+          "type": "string",
+          "title": "Tts Voice"
+        },
+        "include_original_audio": {
+          "type": "boolean",
+          "title": "Include Original Audio"
+        },
+        "captions_enabled": {
+          "type": "boolean",
+          "title": "Captions Enabled"
+        },
+        "include_title_cards": {
+          "type": "boolean",
+          "title": "Include Title Cards"
+        },
+        "use_event_logo": {
+          "type": "boolean",
+          "title": "Use Event Logo"
+        },
+        "brand_color": {
+          "type": "string",
+          "title": "Brand Color"
+        },
+        "storyboard_edl": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Storyboard Edl"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "progress_percent": {
+          "type": "integer",
+          "title": "Progress Percent"
+        },
+        "progress_stage": {
+          "type": "string",
+          "title": "Progress Stage"
+        },
+        "progress_message": {
+          "type": "string",
+          "title": "Progress Message"
+        },
+        "output_ready": {
+          "type": "boolean",
+          "title": "Output Ready"
+        },
+        "subtitle_ready": {
+          "type": "boolean",
+          "title": "Subtitle Ready"
+        },
+        "output_duration_seconds": {
+          "type": "number",
+          "title": "Output Duration Seconds"
+        },
+        "output_size_bytes": {
+          "type": "integer",
+          "title": "Output Size Bytes"
+        },
+        "output_metadata": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Output Metadata"
+        },
+        "error_message": {
+          "type": "string",
+          "title": "Error Message"
+        },
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Run Id"
+        },
+        "assets": {
+          "items": {
+            "$ref": "#/components/schemas/ProjectMediaAssetResponse"
+          },
+          "type": "array",
+          "title": "Assets"
+        },
+        "latest_job": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EventJobResponse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "event_name",
+        "event_description",
+        "event_date",
+        "event_location",
+        "organizer",
+        "highlights",
+        "target_duration_seconds",
+        "aspect_ratio",
+        "style_preset",
+        "custom_instructions",
+        "audio_mode",
+        "narration_source",
+        "voiceover_asset_id",
+        "music_asset_id",
+        "logo_asset_id",
+        "tts_audio_id",
+        "music_track_key",
+        "tts_voice",
+        "include_original_audio",
+        "captions_enabled",
+        "include_title_cards",
+        "use_event_logo",
+        "brand_color",
+        "storyboard_edl",
+        "status",
+        "progress_percent",
+        "progress_stage",
+        "progress_message",
+        "output_ready",
+        "subtitle_ready",
+        "output_duration_seconds",
+        "output_size_bytes",
+        "output_metadata",
+        "error_message",
+        "agent_run_id",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "EventProjectResponse"
+    },
+    "EventProjectUpdateRequest": {
+      "properties": {
+        "event_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Name"
+        },
+        "event_description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 5000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Description"
+        },
+        "event_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Date"
+        },
+        "event_location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Location"
+        },
+        "organizer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Organizer"
+        },
+        "highlights": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "maxItems": 20
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Highlights"
+        },
+        "target_duration_seconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 300.0,
+              "minimum": 10.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Target Duration Seconds"
+        },
+        "aspect_ratio": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "9:16",
+                "16:9",
+                "1:1"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Aspect Ratio"
+        },
+        "style_preset": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "professional",
+                "cinematic",
+                "energetic",
+                "documentary",
+                "social_highlight"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Style Preset"
+        },
+        "custom_instructions": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Instructions"
+        },
+        "audio_mode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "narration_only",
+                "music_only",
+                "narration_and_music",
+                "silent"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Audio Mode"
+        },
+        "narration_source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "auto",
+                "uploaded_voiceover",
+                "edge_tts",
+                "none"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Narration Source"
+        },
+        "voiceover_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Voiceover Asset Id"
+        },
+        "music_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Music Asset Id"
+        },
+        "logo_asset_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Logo Asset Id"
+        },
+        "clear_voiceover": {
+          "type": "boolean",
+          "title": "Clear Voiceover",
+          "default": false
+        },
+        "clear_music": {
+          "type": "boolean",
+          "title": "Clear Music",
+          "default": false
+        },
+        "clear_logo": {
+          "type": "boolean",
+          "title": "Clear Logo",
+          "default": false
+        },
+        "music_track_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Music Track Key"
+        },
+        "tts_voice": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 3
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tts Voice"
+        },
+        "include_original_audio": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Include Original Audio"
+        },
+        "captions_enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Captions Enabled"
+        },
+        "include_title_cards": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Include Title Cards"
+        },
+        "use_event_logo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Use Event Logo"
+        },
+        "brand_color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Brand Color"
+        }
+      },
+      "type": "object",
+      "title": "EventProjectUpdateRequest"
+    },
+    "EventRenderRequest": {
+      "properties": {
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        },
+        "auto_generate_pipeline": {
+          "type": "boolean",
+          "title": "Auto Generate Pipeline",
+          "default": true
+        }
+      },
+      "type": "object",
+      "title": "EventRenderRequest"
+    },
+    "EventStoryboardGenerateRequest": {
+      "properties": {
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "EventStoryboardGenerateRequest"
+    },
+    "EventStoryboardUpdateRequest": {
+      "properties": {
+        "title_card_text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 180
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title Card Text"
+        },
+        "title_card_subtitle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 240
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title Card Subtitle"
+        },
+        "outro_card_text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 180
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outro Card Text"
+        },
+        "narration_script": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 15000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Narration Script"
+        },
+        "timeline_clips": {
+          "items": {
+            "$ref": "#/components/schemas/StoryboardSlotSchema"
+          },
+          "type": "array",
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Timeline Clips"
+        }
+      },
+      "type": "object",
+      "required": [
+        "timeline_clips"
+      ],
+      "title": "EventStoryboardUpdateRequest"
+    },
     "ExtractScenesRequest": {
       "properties": {
         "content_item_id": {
@@ -3946,6 +5292,217 @@
       ],
       "title": "OrchestratorRunRequest"
     },
+    "ProjectDetectedSceneResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "media_asset_id": {
+          "type": "integer",
+          "title": "Media Asset Id"
+        },
+        "scene_index": {
+          "type": "integer",
+          "title": "Scene Index"
+        },
+        "start_seconds": {
+          "type": "number",
+          "title": "Start Seconds"
+        },
+        "end_seconds": {
+          "type": "number",
+          "title": "End Seconds"
+        },
+        "activity_type": {
+          "type": "string",
+          "title": "Activity Type"
+        },
+        "visual_description": {
+          "type": "string",
+          "title": "Visual Description"
+        },
+        "transcript_excerpt": {
+          "type": "string",
+          "title": "Transcript Excerpt"
+        },
+        "relevance_score": {
+          "type": "number",
+          "title": "Relevance Score"
+        },
+        "has_audible_speech": {
+          "type": "boolean",
+          "title": "Has Audible Speech"
+        },
+        "recommended_crop_mode": {
+          "type": "string",
+          "title": "Recommended Crop Mode"
+        },
+        "suggested_caption": {
+          "type": "string",
+          "title": "Suggested Caption"
+        },
+        "keyframes_count": {
+          "type": "integer",
+          "title": "Keyframes Count"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "media_asset_id",
+        "scene_index",
+        "start_seconds",
+        "end_seconds",
+        "activity_type",
+        "visual_description",
+        "transcript_excerpt",
+        "relevance_score",
+        "has_audible_speech",
+        "recommended_crop_mode",
+        "suggested_caption",
+        "keyframes_count",
+        "created_at"
+      ],
+      "title": "ProjectDetectedSceneResponse"
+    },
+    "ProjectMediaAssetResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "event_project_id": {
+          "type": "integer",
+          "title": "Event Project Id"
+        },
+        "asset_kind": {
+          "type": "string",
+          "title": "Asset Kind"
+        },
+        "original_filename": {
+          "type": "string",
+          "title": "Original Filename"
+        },
+        "mime_type": {
+          "type": "string",
+          "title": "Mime Type"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "title": "Size Bytes"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "title": "Duration Seconds"
+        },
+        "width": {
+          "type": "integer",
+          "title": "Width"
+        },
+        "height": {
+          "type": "integer",
+          "title": "Height"
+        },
+        "fps": {
+          "type": "number",
+          "title": "Fps"
+        },
+        "video_codec": {
+          "type": "string",
+          "title": "Video Codec"
+        },
+        "audio_codec": {
+          "type": "string",
+          "title": "Audio Codec"
+        },
+        "has_video_stream": {
+          "type": "boolean",
+          "title": "Has Video Stream"
+        },
+        "has_audio_stream": {
+          "type": "boolean",
+          "title": "Has Audio Stream"
+        },
+        "thumbnail_ready": {
+          "type": "boolean",
+          "title": "Thumbnail Ready"
+        },
+        "validation_status": {
+          "type": "string",
+          "title": "Validation Status"
+        },
+        "analysis_status": {
+          "type": "string",
+          "title": "Analysis Status"
+        },
+        "transcript_text": {
+          "type": "string",
+          "title": "Transcript Text"
+        },
+        "analysis_summary": {
+          "type": "string",
+          "title": "Analysis Summary",
+          "default": ""
+        },
+        "error_message": {
+          "type": "string",
+          "title": "Error Message"
+        },
+        "sort_order": {
+          "type": "integer",
+          "title": "Sort Order"
+        },
+        "scenes": {
+          "items": {
+            "$ref": "#/components/schemas/ProjectDetectedSceneResponse"
+          },
+          "type": "array",
+          "title": "Scenes"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "event_project_id",
+        "asset_kind",
+        "original_filename",
+        "mime_type",
+        "size_bytes",
+        "duration_seconds",
+        "width",
+        "height",
+        "fps",
+        "video_codec",
+        "audio_codec",
+        "has_video_stream",
+        "has_audio_stream",
+        "thumbnail_ready",
+        "validation_status",
+        "analysis_status",
+        "transcript_text",
+        "error_message",
+        "sort_order",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ProjectMediaAssetResponse"
+    },
     "RegenerateAudioRequest": {
       "properties": {
         "title": {
@@ -4379,6 +5936,87 @@
         "results"
       ],
       "title": "StockVideoSearchResponse"
+    },
+    "StoryboardSlotSchema": {
+      "properties": {
+        "slot_index": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Slot Index"
+        },
+        "asset_id": {
+          "type": "integer",
+          "title": "Asset Id"
+        },
+        "scene_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scene Id"
+        },
+        "start_seconds": {
+          "type": "number",
+          "minimum": 0.0,
+          "title": "Start Seconds"
+        },
+        "end_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "title": "End Seconds"
+        },
+        "narrative_role": {
+          "type": "string",
+          "title": "Narrative Role",
+          "default": "highlight"
+        },
+        "visual_note": {
+          "type": "string",
+          "title": "Visual Note",
+          "default": ""
+        },
+        "transition": {
+          "type": "string",
+          "enum": [
+            "crossfade",
+            "none"
+          ],
+          "title": "Transition",
+          "default": "crossfade"
+        },
+        "crop_mode": {
+          "type": "string",
+          "enum": [
+            "crop",
+            "fit_blur"
+          ],
+          "title": "Crop Mode",
+          "default": "crop"
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 280,
+          "title": "Caption",
+          "default": ""
+        },
+        "use_clip_audio": {
+          "type": "boolean",
+          "title": "Use Clip Audio",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "slot_index",
+        "asset_id",
+        "start_seconds",
+        "end_seconds"
+      ],
+      "title": "StoryboardSlotSchema"
     },
     "TTSVoiceInfo": {
       "properties": {
@@ -5397,7 +7035,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E41010>",
+          "default": "<function utcnow at 0x000001D346738040>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5491,7 +7129,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6E40B40>",
+          "default": "<function dict at 0x000001D34669FB60>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5501,7 +7139,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E40D50>",
+          "default": "<function utcnow at 0x000001D34669FAB0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5614,7 +7252,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E416F0>",
+          "default": "<function utcnow at 0x000001D346738B40>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5624,7 +7262,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E41B10>",
+          "default": "<function utcnow at 0x000001D346738A90>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5647,8 +7285,8 @@
         }
       ],
       "constraints": [
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -5714,7 +7352,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D0FD70>",
+          "default": "<function list at 0x000001D34656C300>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5744,7 +7382,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D0FCC0>",
+          "default": "<function list at 0x000001D34656C250>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5784,7 +7422,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6D0FED0>",
+          "default": "<function dict at 0x000001D34656C460>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5794,7 +7432,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D0FE20>",
+          "default": "<function utcnow at 0x000001D34656C3B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5812,16 +7450,16 @@
       ],
       "indexes": [
         {
-          "name": "ix_agent_runs_user_id",
+          "name": "ix_agent_runs_id",
           "columns": [
-            "user_id"
+            "id"
           ],
           "unique": false
         },
         {
-          "name": "ix_agent_runs_id",
+          "name": "ix_agent_runs_user_id",
           "columns": [
-            "id"
+            "user_id"
           ],
           "unique": false
         }
@@ -5954,7 +7592,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D23110>",
+          "default": "<function utcnow at 0x000001D34656F5E0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5977,8 +7615,8 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -6024,7 +7662,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCDFE0>",
+          "default": "<function list at 0x000001D34661A4B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6044,7 +7682,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCDC70>",
+          "default": "<function list at 0x000001D34661A140>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6054,7 +7692,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCE140>",
+          "default": "<function list at 0x000001D34661A610>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6074,7 +7712,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCDF30>",
+          "default": "<function list at 0x000001D34661A400>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6084,7 +7722,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCE090>",
+          "default": "<function list at 0x000001D34661A560>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6094,7 +7732,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCE2A0>",
+          "default": "<function list at 0x000001D34661A770>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6114,7 +7752,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6DCE400>",
+          "default": "<function dict at 0x000001D34661A8D0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6124,7 +7762,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCE350>",
+          "default": "<function utcnow at 0x000001D34661A820>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6147,8 +7785,8 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -6204,7 +7842,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6DCD590>",
+          "default": "<function list at 0x000001D346619A60>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6254,7 +7892,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCD640>",
+          "default": "<function utcnow at 0x000001D346619B10>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6264,7 +7902,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCD6F0>",
+          "default": "<function utcnow at 0x000001D346619BC0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6287,8 +7925,8 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -6404,7 +8042,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6D20F60>",
+          "default": "<function dict at 0x000001D34656D430>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6414,7 +8052,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D212D0>",
+          "default": "<function utcnow at 0x000001D34656D7A0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6444,8 +8082,8 @@
         }
       ],
       "constraints": [
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -6521,7 +8159,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6DCEE50>",
+          "default": "<function dict at 0x000001D34661B320>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6531,7 +8169,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCEDA0>",
+          "default": "<function utcnow at 0x000001D34661B270>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6554,8 +8192,8 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -6681,7 +8319,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E42400>",
+          "default": "<function utcnow at 0x000001D346739640>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6704,8 +8342,8 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -6786,7 +8424,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6D226C0>",
+          "default": "<function dict at 0x000001D34656EB90>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6796,7 +8434,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D22820>",
+          "default": "<function utcnow at 0x000001D34656ECF0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6804,16 +8442,16 @@
       ],
       "indexes": [
         {
-          "name": "ix_usage_records_id",
+          "name": "ix_usage_records_user_id",
           "columns": [
-            "id"
+            "user_id"
           ],
           "unique": false
         },
         {
-          "name": "ix_usage_records_user_id",
+          "name": "ix_usage_records_id",
           "columns": [
-            "user_id"
+            "id"
           ],
           "unique": false
         }
@@ -6932,7 +8570,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x00000271A6D20460>",
+          "default": "<function dict at 0x000001D34656C930>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6942,7 +8580,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D20720>",
+          "default": "<function list at 0x000001D34656CBF0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6952,7 +8590,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D20930>",
+          "default": "<function list at 0x000001D34656CE00>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7012,7 +8650,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D20880>",
+          "default": "<function utcnow at 0x000001D34656CD50>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7042,9 +8680,9 @@
         }
       ],
       "constraints": [
+        "PrimaryKeyConstraint",
         "ForeignKeyConstraint",
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -7200,7 +8838,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D23A00>",
+          "default": "<function list at 0x000001D34656FED0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7220,7 +8858,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6D23950>",
+          "default": "<function list at 0x000001D34656FE20>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7260,7 +8898,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D23AB0>",
+          "default": "<function utcnow at 0x000001D3466180F0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7270,7 +8908,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D23D70>",
+          "default": "<function utcnow at 0x000001D346618300>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7278,25 +8916,25 @@
       ],
       "indexes": [
         {
-          "name": "ix_content_items_user_id",
-          "columns": [
-            "user_id"
-          ],
-          "unique": false
-        },
-        {
           "name": "ix_content_items_id",
           "columns": [
             "id"
           ],
           "unique": false
+        },
+        {
+          "name": "ix_content_items_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
         "ForeignKeyConstraint",
         "ForeignKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -7447,7 +9085,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E433D0>",
+          "default": "<function utcnow at 0x000001D34673A350>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7455,9 +9093,9 @@
       ],
       "indexes": [
         {
-          "name": "ix_video_clips_id",
+          "name": "ix_video_clips_video_id",
           "columns": [
-            "id"
+            "video_id"
           ],
           "unique": false
         },
@@ -7469,9 +9107,9 @@
           "unique": false
         },
         {
-          "name": "ix_video_clips_video_id",
+          "name": "ix_video_clips_id",
           "columns": [
-            "video_id"
+            "id"
           ],
           "unique": false
         }
@@ -7550,7 +9188,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6E42AE0>",
+          "default": "<function list at 0x000001D3467399B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7570,7 +9208,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E42B90>",
+          "default": "<function utcnow at 0x000001D346739D20>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7743,7 +9381,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D22140>",
+          "default": "<function utcnow at 0x000001D34656E610>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7771,6 +9409,13 @@
       ],
       "indexes": [
         {
+          "name": "ix_analytics_records_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
           "name": "ix_analytics_records_id",
           "columns": [
             "id"
@@ -7783,18 +9428,11 @@
             "content_item_id"
           ],
           "unique": false
-        },
-        {
-          "name": "ix_analytics_records_user_id",
-          "columns": [
-            "user_id"
-          ],
-          "unique": false
         }
       ],
       "constraints": [
-        "ForeignKeyConstraint",
         "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
         "ForeignKeyConstraint"
       ]
     },
@@ -7926,20 +9564,13 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCCCA0>",
+          "default": "<function utcnow at 0x000001D346619170>",
           "index": null,
           "unique": null,
           "foreign_keys": []
         }
       ],
       "indexes": [
-        {
-          "name": "ix_content_feedback_user_id",
-          "columns": [
-            "user_id"
-          ],
-          "unique": false
-        },
         {
           "name": "ix_content_feedback_id",
           "columns": [
@@ -7953,12 +9584,19 @@
             "content_item_id"
           ],
           "unique": false
+        },
+        {
+          "name": "ix_content_feedback_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
         }
       ],
       "constraints": [
         "ForeignKeyConstraint",
-        "PrimaryKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -8079,7 +9717,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D219B0>",
+          "default": "<function utcnow at 0x000001D34656DE80>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8089,7 +9727,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6D21A60>",
+          "default": "<function utcnow at 0x000001D34656DF30>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8104,16 +9742,16 @@
           "unique": false
         },
         {
-          "name": "ix_content_schedules_id",
+          "name": "ix_content_schedules_content_item_id",
           "columns": [
-            "id"
+            "content_item_id"
           ],
           "unique": false
         },
         {
-          "name": "ix_content_schedules_content_item_id",
+          "name": "ix_content_schedules_id",
           "columns": [
-            "content_item_id"
+            "id"
           ],
           "unique": false
         },
@@ -8126,8 +9764,8 @@
         }
       ],
       "constraints": [
-        "ForeignKeyConstraint",
         "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
         "ForeignKeyConstraint"
       ]
     },
@@ -8249,7 +9887,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCC3B0>",
+          "default": "<function utcnow at 0x000001D3466187D0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8462,7 +10100,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCF5E0>",
+          "default": "<function utcnow at 0x000001D34669E560>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8472,13 +10110,20 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6DCF7F0>",
+          "default": "<function utcnow at 0x000001D34669E4B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
         }
       ],
       "indexes": [
+        {
+          "name": "ix_generated_audio_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
         {
           "name": "ix_generated_audio_content_item_id",
           "columns": [
@@ -8492,9 +10137,443 @@
             "id"
           ],
           "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "event_projects",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
         },
         {
-          "name": "ix_generated_audio_user_id",
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "event_name",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_description",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_date",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "event_location",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "organizer",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "highlights",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x000001D34661BCC0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "target_duration_seconds",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "60",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "aspect_ratio",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "9:16",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "style_preset",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "professional",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "custom_instructions",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "audio_mode",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "narration_and_music",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "narration_source",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "auto",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "voiceover_asset_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "music_asset_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "logo_asset_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "tts_audio_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "generated_audio.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "music_track_key",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "tts_voice",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "en-US-AriaNeural",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "include_original_audio",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "captions_enabled",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "include_title_cards",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "use_event_logo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "brand_color",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "#4F46E5",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "storyboard_edl_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x000001D34661BE20>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "draft",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "progress_percent",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "progress_stage",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "draft",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "progress_message",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Project draft ready.",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_file_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_safe_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "subtitle_file_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_duration_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_size_bytes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_metadata_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x000001D34661BAB0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "agent_run_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "agent_runs.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34661BC10>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34661BD70>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_event_projects_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_event_projects_user_id",
           "columns": [
             "user_id"
           ],
@@ -8504,7 +10583,8 @@
       "constraints": [
         "ForeignKeyConstraint",
         "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -8610,7 +10690,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x00000271A6E40040>",
+          "default": "<function list at 0x000001D34669EFB0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8710,7 +10790,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E400F0>",
+          "default": "<function utcnow at 0x000001D34669EB90>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8720,7 +10800,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x00000271A6E401A0>",
+          "default": "<function utcnow at 0x000001D34669F110>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8742,16 +10822,16 @@
           "unique": false
         },
         {
-          "name": "ix_video_projects_content_item_id",
+          "name": "ix_video_projects_id",
           "columns": [
-            "content_item_id"
+            "id"
           ],
           "unique": false
         },
         {
-          "name": "ix_video_projects_id",
+          "name": "ix_video_projects_content_item_id",
           "columns": [
-            "id"
+            "content_item_id"
           ],
           "unique": false
         }
@@ -8761,6 +10841,748 @@
         "PrimaryKeyConstraint",
         "ForeignKeyConstraint",
         "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "event_jobs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "event_project_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "event_projects.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "job_type",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "queued",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "progress_percent",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "stage",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "queued",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "message",
+          "type": "VARCHAR(500)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "max_attempts",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "2",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "payload_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x000001D34669D7A0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34669DB10>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34669DA60>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_event_jobs_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_event_jobs_event_project_id",
+          "columns": [
+            "event_project_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_event_jobs_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "project_media_assets",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "event_project_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "event_projects.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "asset_kind",
+          "type": "VARCHAR(32)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "original_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "safe_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "file_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "file_hash",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "mime_type",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "size_bytes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "duration_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "width",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "height",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "fps",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "video_codec",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "audio_codec",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "has_video_stream",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "has_audio_stream",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "thumbnail_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "validation_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "valid",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "analysis_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "pending",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "transcript_text",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "transcript_segments_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x000001D34669C460>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "analysis_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x000001D34669C7D0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34669C720>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34669C930>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_project_media_assets_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_project_media_assets_event_project_id",
+          "columns": [
+            "event_project_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_project_media_assets_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "project_detected_scenes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "event_project_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "event_projects.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "media_asset_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "project_media_assets.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "scene_index",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "start_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "end_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "activity_type",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "general_event",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "visual_description",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "transcript_excerpt",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "relevance_score",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.5",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "has_audible_speech",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "recommended_crop_mode",
+          "type": "VARCHAR(20)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "crop",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "keyframe_paths",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x000001D34669D010>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "suggested_caption",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x000001D34669D0C0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_project_detected_scenes_event_project_id",
+          "columns": [
+            "event_project_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_project_detected_scenes_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_project_detected_scenes_media_asset_id",
+          "columns": [
+            "media_asset_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_project_detected_scenes_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     }
   ],
@@ -8776,8 +11598,12 @@
     "content_versions",
     "creator_preferences",
     "creator_profiles",
+    "event_jobs",
+    "event_projects",
     "generated_audio",
     "memory_events",
+    "project_detected_scenes",
+    "project_media_assets",
     "revoked_tokens",
     "social_accounts",
     "subscription_plans",

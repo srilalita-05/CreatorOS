@@ -6,6 +6,7 @@ from api_meta_a import META_A
 from api_meta_b import META_B
 from api_meta_c import META_C
 from api_meta_d import META_D
+from api_meta_e import META_E
 
 BASE = Path(__file__).resolve().parent
 facts = json.loads((BASE / "facts.json").read_text(encoding="utf-8"))
@@ -16,6 +17,7 @@ META.update(META_A)
 META.update(META_B)
 META.update(META_C)
 META.update(META_D)
+META.update(META_E)
 
 GROUPS = [
     ("Authentication", ["POST /api/v1/auth/register", "POST /api/v1/auth/login", "GET /api/v1/auth/me", "POST /api/v1/auth/logout"]),
@@ -62,6 +64,22 @@ GROUPS = [
         "POST /api/v1/video-studio/projects/{project_id}/render", "GET /api/v1/video-studio/projects/{project_id}/file",
         "DELETE /api/v1/video-studio/projects/{project_id}",
     ]),
+    ("Event Reel Agent", [
+        "GET /api/v1/event-projects/capabilities", "GET /api/v1/event-projects/music-tracks",
+        "GET /api/v1/event-projects", "POST /api/v1/event-projects",
+        "GET /api/v1/event-projects/{project_id}", "PATCH /api/v1/event-projects/{project_id}",
+        "DELETE /api/v1/event-projects/{project_id}",
+        "POST /api/v1/event-projects/{project_id}/assets", "DELETE /api/v1/event-projects/{project_id}/assets/{asset_id}",
+        "GET /api/v1/event-projects/{project_id}/assets/{asset_id}/thumbnail",
+        "GET /api/v1/event-projects/{project_id}/assets/{asset_id}/file",
+        "POST /api/v1/event-projects/{project_id}/analyze",
+        "POST /api/v1/event-projects/{project_id}/storyboard",
+        "PATCH /api/v1/event-projects/{project_id}/storyboard",
+        "POST /api/v1/event-projects/{project_id}/render",
+        "GET /api/v1/event-projects/{project_id}/file",
+        "GET /api/v1/event-projects/{project_id}/subtitles.srt",
+        "GET /api/v1/event-projects/{project_id}/jobs",
+    ]),
 ]
 
 RATE_LIMITED = {
@@ -81,12 +99,13 @@ BUCKETS = {
     "POST /api/v1/audio/generate": "media_tts", "POST /api/v1/audio/{audio_id}/regenerate": "media_tts",
     "GET /api/v1/stock-videos/search": "media_stock", "POST /api/v1/stock-videos/extract-scenes": "media_stock",
     "POST /api/v1/video-studio/projects/{project_id}/render": "media_render",
+    "POST /api/v1/event-projects/{project_id}/assets": "media_event",
 }
 
 ordered = [(title, keys) for title, keys in GROUPS]
 all_keys = [k for _, keys in ordered for k in keys]
-assert len(all_keys) == 71, len(all_keys)
-assert len(set(all_keys)) == 71
+assert len(all_keys) == 89, len(all_keys)
+assert len(set(all_keys)) == 89
 assert set(all_keys) == set(META), (sorted(set(all_keys) - set(META)), sorted(set(META) - set(all_keys)))
 for k in all_keys:
     m, p = k.split(" ", 1)
@@ -96,20 +115,20 @@ lines = []
 a = lines.append
 
 a("# 9. Complete API Reference\n")
-a("This chapter documents all **71 API operations** exposed by the FastAPI application. The method, path, authentication flag, parameter list, request schema name, and response schema names come from the generated OpenAPI metadata in `facts.json`. The purpose, validation summary, behavior, error mapping, frontend usage, and implementation notes come from reading the route, schema, service, and orchestrator code. All endpoints are mounted under the `/api/v1` prefix.\n")
+a("This chapter documents all **89 API operations** exposed by the FastAPI application. The method, path, authentication flag, parameter list, request schema name, and response schema names come from the generated OpenAPI metadata in `facts.json`. The purpose, validation summary, behavior, error mapping, frontend usage, and implementation notes come from reading the route, schema, service, and orchestrator code. All endpoints are mounted under the `/api/v1` prefix.\n")
 a("## 9.1 Conventions used by every endpoint\n")
 a("- **Base URL:** `/api/v1` on the backend host (default `http://localhost:8000`; in development the Vite server proxies `/api` to port 8000, and in Compose nginx proxies `/api/` to the backend container).")
 a("- **Authentication:** Protected routes require `Authorization: Bearer <JWT>`. The token comes from register, login, or demo login. Tokens are HS256, expire after 1,440 minutes by default, and are rejected if their `jti` appears in `revoked_tokens`. Public routes are `GET /health`, `POST /auth/register`, `POST /auth/login`, `GET /demo/info`, and `POST /demo/login`.")
-a("- **Body format:** JSON (`application/json`) unless the request schema is `multipart/form-data` (only `POST /video/upload`). Dates/times are ISO 8601 strings.")
+a("- **Body format:** JSON (`application/json`) unless the request uses `multipart/form-data` (`POST /video/upload` and `POST /event-projects/{project_id}/assets`). Dates/times are ISO 8601 strings.")
 a("- **Validation errors:** FastAPI returns `422` with `{\"detail\": [...]}`. Required-field, enum, range, and length constraints are enforced by Pydantic before route logic runs.")
 a("- **Authentication errors:** missing/invalid/expired/revoked token → `401`. The only `403` in current routes is `/demo/reset` for a non-demo caller (login also returns `403` for an inactive account).")
 a("- **Ownership:** Resource lookups include `user_id == current_user.id`. Other users' IDs normally produce `404`, not `403`.")
-a("- **Rate limiting:** 16 routes use the in-memory sliding-window limiter (60-second window). The bucket name and client host form the key. Auth, demo, and AI buckets default to 30 requests/minute; media buckets default to 60/minute for TTS and stock search, while video render uses the AI limit (30/minute). Reaching the limit returns `429`. Counters are per backend process and reset on restart.")
-a("- **Response schemas:** generated OpenAPI label `Successful Response` is used for several endpoints whose actual dictionary shape is described in each entry. Exact field lists for shared schemas are in Appendix D (Schema Reference).")
-a("- **Frontend coverage:** all pages and media components call only a subset of the 71 operations. Entries marked \"not called by the frontend\" are still live API endpoints. Known API-only operations include `/demo/info`, `/memory/status`, `/memory/gemini-status`, `/memory/groq-status`, `/content/learning/history`, `POST /content` (manual create), `/agents/runs/{id}`, `/health`, `GET /video/{id}`, `GET /audio/{id}`, `DELETE /audio/{id}`, and `DELETE /video-studio/projects/{id}`.")
+a("- **Rate limiting:** 17 routes use the in-memory sliding-window limiter (60-second window). The bucket name and client host form the key. Auth, demo, and AI buckets default to 30 requests/minute; media buckets default to 60/minute for TTS, stock search, and Event Reel asset uploads, while video render uses the AI limit (30/minute). Reaching the limit returns `429`. Counters are per backend process and reset on restart.")
+a("- **Response schemas:** generated OpenAPI label `Successful Response` is used for several endpoints whose actual dictionary shape is described in each entry. Field constraints are shown in each endpoint entry from the generated request schemas.")
+a("- **Frontend coverage:** all pages and media components call only a subset of the 89 operations. Entries marked \"not called by the frontend\" are still live API endpoints. Known API-only operations include `/demo/info`, `/memory/status`, `/memory/gemini-status`, `/memory/groq-status`, `/content/learning/history`, `POST /content` (manual create), `/agents/runs/{id}`, `/health`, `GET /video/{id}`, `GET /audio/{id}`, `DELETE /audio/{id}`, `DELETE /video-studio/projects/{id}`, `/event-projects/music-tracks`, `/event-projects/{id}/analyze`, `/event-projects/{id}/jobs`, and `DELETE /event-projects/{id}`.")
 a("")
 
-a("## 9.2 Endpoint index (71 operations)\n")
+a("## 9.2 Endpoint index (89 operations)\n")
 a("| ID | Group | Method | Path | Auth | Rate-limited | Request schema/params | Response |\n|---|---|---|---|---|---|---|---|")
 rid = 0
 for gtitle, keys in ordered:
@@ -217,12 +236,13 @@ for gi, (gtitle, keys) in enumerate(ordered, start=1):
             a(f"**Notes.** {m['notes']}\n")
 
 a("## 9.17 API reference verification notes\n")
-a("- **Count.** 71 operations match the live FastAPI route table and `facts.json` extracted from the current working tree (post-commit `1255401`, with Coverr backend/frontend changes; the earlier 53-route snapshot predated the audio, stock-video, and video-production work). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.")
+a("- **Count.** 89 operations match the live FastAPI route table and `facts.json` extracted from the current working tree (post-commit `1255401`, with Coverr media changes and the Event Reel additions in the working tree; the earlier 53-route snapshot predated the audio, stock-video, video-production, and Event Reel work). The 17 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.")
 a("- **Second-pass corrections.** Source re-check found that `POST /content/{id}/regenerate-section` falls back only when the Gemini key is missing (configured failures raise), that clip time clamping occurs in `VideoIntelligenceAgent` rather than the analyze route, that `GET /calendar` entries are filtered only by an upper bound in the UI, and that Axios uses the relative base `/api/v1` with Vite/nginx proxies. This chapter and the affected chapters/diagrams reflect the corrected behavior.")
 a("- **Legacy naming.** `generation_source` still documents `groq_llm` as a default/comment, but active general text generation uses Gemini and writes `gemini_llm`, `offline_structural_preview`, or `manual`; demo seeds use `manual`.")
 a("- **Unverified live behavior.** Real Gemini, Groq, Hindsight, and FFmpeg calls were not exercised during documentation because credentials, services, or binaries were absent. Request/response shapes are verified from code and the existing mocked tests, not from live external responses.\n")
 
 a("- **Media-production additions (second pass).** 18 routes added by the media commits are documented: 7 audio narration routes, 3 Coverr stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Coverr live calls were not executed during documentation; tests mock them. Earlier docs referring to Pexels/Pixabay stock media are superseded by the current Coverr working tree.\n")
+a("- **Event Reel additions (latest pass).** 18 routes under `/event-projects` add the Event Reel Agent: project CRUD, mixed asset upload, thumbnails/files, background analyze/storyboard/render jobs, storyboard editing, MP4/SRT downloads, and job listing. Event Reel uses `SceneUnderstandingAgent` and `EventDirectorAgent` directly through pipeline workers rather than the chat-style orchestrator route. Background processing uses a DB-backed in-process job runner with retry and restart recovery; live FFmpeg, Gemini, and Groq rendering was not run during documentation.\n")
 out = BASE / "src" / "08_api_reference.md"
 out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"Wrote {out}: {sec} endpoints, {len(lines)} lines")

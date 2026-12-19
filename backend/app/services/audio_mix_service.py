@@ -163,6 +163,7 @@ def build_ffmpeg_audio_filtergraph(
     slot_input_indices: List[Tuple[int, float, float, float, bool, bool]],
     intro_offset: float,
     total_video_duration: float,
+    narration_speed: float = 1.0,
 ) -> Tuple[List[str], Optional[str]]:
     """
     Append required audio inputs and build FFmpeg filtergraph parts strictly enforcing
@@ -187,37 +188,63 @@ def build_ffmpeg_audio_filtergraph(
         next_input_index += 1
         input_cmd_args.extend(["-stream_loop", "-1", "-i", str(plan.music_path)])
 
-    # Optional original clip audio streams (synchronized cleanly to clip offsets on timeline)
+    # Optional original clip audio streams (synchronized via sample-accurate anullsrc + concat)
     clip_audio_labels: List[str] = []
     for c_idx, (_inp_idx, seg_dur, timeline_start, _s, use_clip_audio, has_clip_audio) in enumerate(slot_input_indices):
         if use_clip_audio and has_clip_audio:
-            delay_ms = max(0, int(round(timeline_start * 1000)))
             lbl = f"[ca{c_idx}]"
             clip_vol = "0.45" if (voice_idx is not None) else "0.85"
+            norm_lbl = f"[ca_norm_{c_idx}]"
             filter_parts.append(
-                f"[{_inp_idx}:a]atrim=duration={seg_dur:.3f},asetpts=PTS-STARTPTS,"
-                f"aformat=sample_rates=44100:channel_layouts=stereo,volume={clip_vol},"
-                f"adelay={delay_ms}|{delay_ms},apad=whole_dur={total_video_duration:.3f}{lbl}"
+                f"[{_inp_idx}:a]atrim=0:{seg_dur:.3f},asetpts=PTS-STARTPTS,"
+                f"aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,"
+                f"volume={clip_vol}{norm_lbl}"
             )
+            if timeline_start > 0.02:
+                pre_lbl = f"[ca_pre_{c_idx}]"
+                filter_parts.append(f"anullsrc=r=44100:cl=stereo:d={timeline_start:.3f}{pre_lbl}")
+                filter_parts.append(
+                    f"{pre_lbl}{norm_lbl}concat=n=2:v=0:a=1,"
+                    f"apad=whole_dur={total_video_duration:.3f},"
+                    f"atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS{lbl}"
+                )
+            else:
+                filter_parts.append(
+                    f"{norm_lbl}apad=whole_dur={total_video_duration:.3f},"
+                    f"atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS{lbl}"
+                )
             clip_audio_labels.append(lbl)
 
     voice_label: Optional[str] = None
     if voice_idx is not None:
-        delay_ms = max(0, int(round(intro_offset * 1000)))
+        tempo_filter = f"atempo={min(1.5, max(0.75, narration_speed)):.3f}," if narration_speed > 1.015 else ""
+        # loudnorm internally resamples to 192kHz; always resample & reset PTS before concat/sidechain
         filter_parts.append(
-            f"[{voice_idx}:a]aformat=sample_rates=44100:channel_layouts=stereo,"
-            f"loudnorm=I=-16:TP=-1.5:LRA=11,adelay={delay_ms}|{delay_ms},"
-            f"apad=whole_dur={total_video_duration:.3f},atrim=duration={total_video_duration:.3f}[v_aud]"
+            f"[{voice_idx}:a]{tempo_filter}"
+            f"loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,"
+            f"aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asetpts=PTS-STARTPTS[v_clean]"
         )
+        if intro_offset > 0.02:
+            filter_parts.append(f"anullsrc=r=44100:cl=stereo:d={intro_offset:.3f}[v_pre]")
+            filter_parts.append(
+                f"[v_pre][v_clean]concat=n=2:v=0:a=1,"
+                f"apad=whole_dur={total_video_duration:.3f},"
+                f"atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS[v_aud]"
+            )
+        else:
+            filter_parts.append(
+                f"[v_clean]apad=whole_dur={total_video_duration:.3f},"
+                f"atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS[v_aud]"
+            )
         voice_label = "[v_aud]"
 
     music_label: Optional[str] = None
     if music_idx is not None:
         fade_out_start = max(0.2, total_video_duration - 1.5)
         filter_parts.append(
-            f"[{music_idx}:a]atrim=duration={total_video_duration:.3f},asetpts=PTS-STARTPTS,"
-            f"aformat=sample_rates=44100:channel_layouts=stereo,"
-            f"loudnorm=I=-18:TP=-2.0:LRA=11,"
+            f"[{music_idx}:a]atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS,"
+            f"loudnorm=I=-18:TP=-2.0:LRA=11,aresample=44100,"
+            f"aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asetpts=PTS-STARTPTS,"
             f"afade=t=in:st=0:d=0.6,afade=t=out:st={fade_out_start:.3f}:d=1.5[m_aud]"
         )
         music_label = "[m_aud]"
@@ -248,12 +275,12 @@ def build_ffmpeg_audio_filtergraph(
         return [], None
 
     if len(mix_inputs) == 1:
-        filter_parts.append(f"{mix_inputs[0]}atrim=duration={total_video_duration:.3f}[aout]")
+        filter_parts.append(f"{mix_inputs[0]}atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS[aout]")
     else:
         joined = "".join(mix_inputs)
         filter_parts.append(
             f"{joined}amix=inputs={len(mix_inputs)}:duration=longest:dropout_transition=0:normalize=0,"
-            f"atrim=duration={total_video_duration:.3f}[aout]"
+            f"atrim=0:{total_video_duration:.3f},asetpts=PTS-STARTPTS[aout]"
         )
 
     return filter_parts, "[aout]"

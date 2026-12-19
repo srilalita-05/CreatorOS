@@ -3,7 +3,7 @@ flowchart TD
   B -- "Local development" --> C["Create backend virtualenv<br/>pip install -r requirements.txt"]
   C --> D["alembic upgrade head<br/>SQLite or PostgreSQL"]
   D --> E["uvicorn app.main:app --reload --port 8000"]
-  E --> F["Lifespan: create upload/clip dirs<br/>Base.metadata.create_all<br/>ensure_default_plans"]
+  E --> F["Lifespan: create upload/clip/audio/video/event dirs<br/>Base.metadata.create_all, ensure_default_plans<br/>recover interrupted background jobs"]
   F --> G["Optional: run Hindsight server<br/>Docker or Cloud; set HINDSIGHT_API_URL"]
   E --> H["cd frontend; npm install; npm run dev :5173"]
   H --> I["Open http://localhost:5173"]

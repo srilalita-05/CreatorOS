@@ -221,6 +221,37 @@ def _format_ass_ts(seconds: float) -> str:
     return f"{hrs:d}:{mins:02d}:{secs:02d}.{cs:02d}"
 
 
+def _finalize_cues(raw_cues: List[SubtitleCue], *, max_end: float) -> List[SubtitleCue]:
+    """Ensure subtitle cues are strictly non-overlapping, readable, and never overrun title/outro cards."""
+    cleaned: List[SubtitleCue] = []
+    for cue in raw_cues:
+        txt = cue.text.strip()
+        if not txt:
+            continue
+        s = max(0.0, cue.start)
+        e = min(max_end, cue.end)
+        if s >= max_end - 0.30:
+            if cleaned and len(cleaned[-1].text) + len(txt) < 120:
+                cleaned[-1] = SubtitleCue(
+                    start=cleaned[-1].start,
+                    end=round(max_end, 2),
+                    text=f"{cleaned[-1].text} {txt}",
+                )
+            continue
+        if cleaned and s < cleaned[-1].end:
+            s = cleaned[-1].end
+        if e - s < 0.30:
+            if cleaned and len(cleaned[-1].text) + len(txt) < 120:
+                cleaned[-1] = SubtitleCue(
+                    start=cleaned[-1].start,
+                    end=round(min(max_end, max(cleaned[-1].end, e)), 2),
+                    text=f"{cleaned[-1].text} {txt}",
+                )
+            continue
+        cleaned.append(SubtitleCue(start=round(s, 2), end=round(e, 2), text=txt))
+    return cleaned
+
+
 def build_subtitle_cues(
     *,
     timeline_slot_windows: List[Dict[str, Any]],
@@ -229,11 +260,14 @@ def build_subtitle_cues(
     narration_script: str,
     intro_offset: float,
     total_duration: float,
+    caption_end_limit: Optional[float] = None,
+    time_scale: float = 1.0,
 ) -> List[SubtitleCue]:
     """
     Build synchronized subtitle cues honoring speech timings when available,
     otherwise falling back to storyboard per-clip contextual captions.
     """
+    ceiling = min(total_duration, caption_end_limit if caption_end_limit is not None else total_duration)
     cues: List[SubtitleCue] = []
 
     if tts_boundaries:
@@ -245,23 +279,23 @@ def build_subtitle_cues(
                 chunk.append(ev)
                 txt = str(ev["text"])
                 if len(chunk) >= 6 or txt.endswith((".", "!", "?", ",")):
-                    s = min(total_duration - 0.3, intro_offset + float(chunk[0]["start"]))
-                    e = min(total_duration, max(s + 0.4, intro_offset + float(chunk[-1]["end"])))
+                    s = intro_offset + float(chunk[0]["start"]) * time_scale
+                    e = max(s + 0.4, intro_offset + float(chunk[-1]["end"]) * time_scale)
                     phrase = " ".join(str(x["text"]) for x in chunk).strip()
                     if phrase:
                         cues.append(SubtitleCue(start=round(s, 2), end=round(e, 2), text=phrase))
                     chunk = []
             if chunk:
-                s = min(total_duration - 0.3, intro_offset + float(chunk[0]["start"]))
-                e = min(total_duration, max(s + 0.4, intro_offset + float(chunk[-1]["end"])))
+                s = intro_offset + float(chunk[0]["start"]) * time_scale
+                e = max(s + 0.4, intro_offset + float(chunk[-1]["end"]) * time_scale)
                 phrase = " ".join(str(x["text"]) for x in chunk).strip()
                 if phrase:
                     cues.append(SubtitleCue(start=round(s, 2), end=round(e, 2), text=phrase))
         else:
             sent_events = [b for b in tts_boundaries if b.get("text")]
             for ev in sent_events:
-                s = min(total_duration - 0.3, intro_offset + float(ev["start"]))
-                e = min(total_duration, max(s + 0.4, intro_offset + float(ev["end"])))
+                s = intro_offset + float(ev["start"]) * time_scale
+                e = max(s + 0.4, intro_offset + float(ev["end"]) * time_scale)
                 cues.append(SubtitleCue(start=round(s, 2), end=round(e, 2), text=str(ev["text"]).strip()))
 
     elif voiceover_segments:
@@ -269,19 +303,19 @@ def build_subtitle_cues(
             txt = str(seg.get("text") or "").strip()
             if not txt:
                 continue
-            s = min(total_duration - 0.3, intro_offset + float(seg.get("start", 0.0)))
-            e = min(total_duration, max(s + 0.4, intro_offset + float(seg.get("end", s + 1.5))))
+            s = intro_offset + float(seg.get("start", 0.0)) * time_scale
+            e = max(s + 0.4, intro_offset + float(seg.get("end", s + 1.5)) * time_scale)
             cues.append(SubtitleCue(start=round(s, 2), end=round(e, 2), text=txt))
 
-    elif narration_script.strip() and total_duration > intro_offset + 1.0:
+    elif narration_script.strip() and ceiling > intro_offset + 1.0:
         words = narration_script.strip().split()
-        usable = max(1.0, total_duration - intro_offset - 1.5)
+        usable = max(1.0, ceiling - intro_offset - 0.5)
         chunk_size = 6
         groups = [" ".join(words[i : i + chunk_size]) for i in range(0, len(words), chunk_size)]
         per_group = usable / max(1, len(groups))
         for idx, g_txt in enumerate(groups):
             s = round(intro_offset + idx * per_group, 2)
-            e = round(min(total_duration, s + per_group), 2)
+            e = round(min(ceiling, s + per_group), 2)
             cues.append(SubtitleCue(start=s, end=e, text=g_txt))
 
     if not cues:
@@ -290,11 +324,11 @@ def build_subtitle_cues(
             if not cap:
                 continue
             s = round(float(win["timeline_start"]), 2)
-            e = round(min(total_duration, float(win["timeline_end"])), 2)
+            e = round(min(ceiling, float(win["timeline_end"])), 2)
             if e - s >= 0.3:
                 cues.append(SubtitleCue(start=s, end=e, text=cap))
 
-    return cues
+    return _finalize_cues(cues, max_end=ceiling)
 
 
 def write_srt_and_ass(

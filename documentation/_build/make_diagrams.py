@@ -17,16 +17,17 @@ flowchart LR
   end
 
   subgraph Backend["FastAPI backend :8000"]
-    ROUTES["14 route modules, 71 endpoints<br/>prefix /api/v1"]
+    ROUTES["15 route modules, 89 endpoints<br/>prefix /api/v1"]
     SEC["Security core<br/>bcrypt, JWT, jti revocation, rate limit"]
-    ORCH["CreatorOrchestrator<br/>6 workflows, 8 agents"]
+    ORCH["CreatorOrchestrator<br/>6 workflows, 10 registered agents"]
     HSM["HindsightMemoryService<br/>per-user bank"]
     VID["Video service<br/>upload, FFmpeg, transcripts"]
     MEDIA["Media production services<br/>Edge TTS, Coverr stock, FFmpeg assembly"]
+    EVENT["Event Reel pipeline<br/>job runner, scene extractor, Event Director,<br/>audio mix, captions, FFmpeg event renderer"]
     ORM["SQLAlchemy 2.0 models"]
   end
 
-  DB[("PostgreSQL 18<br/>or SQLite fallback")]
+  DB[("PostgreSQL 18<br/>or SQLite fallback<br/>25 mapped tables")]
   HS["Hindsight server :8888<br/>API; UI :9999"]
   GEM["Google Gemini API<br/>structured generation"]
   GROQ["Groq Whisper API<br/>optional transcription"]
@@ -43,6 +44,7 @@ flowchart LR
   ROUTES --> HSM
   ROUTES --> VID
   ROUTES --> MEDIA
+  ROUTES --> EVENT
   ROUTES --> ORM
   ORM --> DB
   ORCH --> GEM
@@ -52,6 +54,10 @@ flowchart LR
   MEDIA --> FF
   MEDIA --> EDGE
   MEDIA --> PEX
+  EVENT --> FF
+  EVENT --> EDGE
+  EVENT --> GROQ
+  EVENT --> GEM
   HSM --> HS
   HS -->|"same Postgres, schema hindsight"| DB
 '''),
@@ -455,7 +461,7 @@ flowchart TD
   B -- "Local development" --> C["Create backend virtualenv<br/>pip install -r requirements.txt"]
   C --> D["alembic upgrade head<br/>SQLite or PostgreSQL"]
   D --> E["uvicorn app.main:app --reload --port 8000"]
-  E --> F["Lifespan: create upload/clip dirs<br/>Base.metadata.create_all<br/>ensure_default_plans"]
+  E --> F["Lifespan: create upload/clip/audio/video/event dirs<br/>Base.metadata.create_all, ensure_default_plans<br/>recover interrupted background jobs"]
   F --> G["Optional: run Hindsight server<br/>Docker or Cloud; set HINDSIGHT_API_URL"]
   E --> H["cd frontend; npm install; npm run dev :5173"]
   H --> I["Open http://localhost:5173"]
@@ -479,7 +485,7 @@ flowchart TB
   AX --> EDGE["nginx (Docker) or Vite proxy (dev)"]
   EDGE --> MW["FastAPI: CORS allowlist,<br/>generic 500 handler, HTTPException"]
   MW --> AUTHN["get_current_user<br/>verify HS256 JWT, jti not revoked, user active"]
-  AUTHN --> RL["Sliding-window rate limit on selected routes only<br/>auth register/login, demo, and AI routes (not logout)"]
+  AUTHN --> RL["Sliding-window rate limit on 17 selected routes only<br/>auth/demo, AI, media TTS/stock/render, Event asset upload"]
   RL --> VAL["Pydantic v2 validation<br/>bounded strings, enums, Query limits"]
   VAL --> OWN["Ownership filter:<br/>user_id == current_user.id on every query"]
   OWN --> BIZ["Business services and orchestrator"]
@@ -488,7 +494,7 @@ flowchart TB
   BIZ --> HS["Hindsight bank<br/>prefix_user_{id}"]
   BIZ --> EXT["Gemini / Groq / Coverr API / Edge TTS called from backend"]
   EXT --> SAFE["Stock clip downloads: HTTPS Coverr host allowlist,<br/>DNS private-IP block, redirect limits, 80 MB cap"]
-  BIZ --> FS["Uploads, clips, narration MP3s, assembled MP4s<br/>UUID names, outside web root"]
+  BIZ --> FS["Uploads, clips, narration MP3s, assembled/event MP4s,<br/>event media, keyframes, SRT; UUID/safe names outside web root"]
   UI -.->|"CSP allows Coverr images/media previews"| PEXW["Coverr-hosted preview media in browser"]
 '''),
     "d13_media_production": (1600, 1150, r'''
@@ -536,6 +542,79 @@ flowchart TD
   UI -->|"poll GET /projects/{id} every 1.2s while active"| P_API
   MP4 -->|"GET /projects/{id}/file (Bearer blob) and ?download=true"| UI
   UI -->|"preview, download final MP4, show preserved attributions"| OUT["Creator delivers the video"]
+'''),
+    "d14_event_reel_pipeline": (1650, 1450, r'''
+flowchart TD
+  subgraph UI["VideoPage — Event Reel Agent tab"]
+    STUDIO["EventReelStudio.tsx<br/>event brief, multi-video/audio/logo upload,<br/>style/audio settings, storyboard editor"]
+  end
+
+  subgraph API["event_projects.py — 18 routes under /api/v1/event-projects"]
+    CRUD["Project CRUD + settings PATCH"]
+    ASSETS["POST /{id}/assets, thumbnail/file, DELETE asset<br/>(bucket media_event 60/min)"]
+    JOBS["POST analyze / storyboard / render -> 202"]
+    STORY["PATCH /{id}/storyboard — validate + clamp EDL"]
+    FILES["GET /{id}/file (MP4), /{id}/subtitles.srt"]
+  end
+
+  subgraph Ingest["Media ingest — media_ingest_service"]
+    UPLOAD["Stream upload to EVENT_MEDIA_DIR/project_{id}<br/>ext + MIME + size check, SHA-256"]
+    PROBE["ffprobe metadata validation<br/>video: thumbnail JPEG; logo: header check"]
+  end
+
+  subgraph Runner["Job runner — process-local, DB-backed"]
+    QUEUE["EventJob row: analyze | storyboard | render<br/>max_attempts 2, payload_json"]
+    LOCK["Per-project asyncio lock<br/>analysis semaphore 2, render semaphore 2<br/>startup recovery resets interrupted jobs"]
+  end
+
+  subgraph Analysis["Analysis worker"]
+    EXTRACT["extract_video_scenes_and_transcript<br/>FFmpeg fps=6, scale=320, blackdetect + scdet<br/>keyframes <= 12; Groq Whisper (chunked, silent skip)"]
+    SCENE["SceneUnderstandingAgent<br/>Gemini multimodal keyframes + transcript + brief"]
+    SCENEDB[("project_detected_scenes")]
+  end
+
+  subgraph Story["Storyboard worker"]
+    DIRECTOR["EventDirectorAgent<br/>Gemini structured EventDirectorOutput<br/>narrative roles, timeline budget, crop_mode"]
+    EDL[("event_projects.storyboard_edl_json")]
+  end
+
+  subgraph Render["Render worker — event_pipeline_service + event_renderer_service"]
+    AUDIO["Audio plan by mode:<br/>narration_only / music_only /<br/>narration_and_music / silent<br/>Edge TTS or uploaded voiceover; uploaded or bundled music"]
+    RENDER["FFmpeg multi-source render:<br/>trim sub-clips, crop or fit_blur framing,<br/>xfade/hard cut, title/outro Pillow cards,<br/>logo watermark, ASS burn-in + SRT,<br/>AAC 192k mix or -an for silent; timeout 600s"]
+    OUT["EVENT_VIDEO_EXPORT_DIR<br/>processed_clips/event_reels/*.mp4 + .srt"]
+  end
+
+  subgraph DB["Database — 25 mapped tables"]
+    PROJ[("event_projects<br/>status + progress")]
+    ASD[("project_media_assets")]
+    RUN[("agent_runs / agent_messages")]
+    USG[("usage_records<br/>llm_tokens, event_video_render")]
+  end
+
+  STUDIO -->|"save / PATCH project"| CRUD --> PROJ
+  STUDIO -->|"upload videos, voiceover, music, logo"| ASSETS --> UPLOAD --> PROBE
+  PROBE --> ASD
+  ASD -->|"voiceover/music/logo links"| PROJ
+  STUDIO -->|"Generate Event Highlight Reel<br/>or Analyze & Preview AI Storyboard"| JOBS --> QUEUE --> LOCK
+  QUEUE --> PROJ
+  LOCK -->|"analyze job"| EXTRACT --> SCENE --> SCENEDB
+  SCENEDB --> SCENE
+  SCENE -->|"summary + scenes JSON"| ASD
+  SCENE --> RUN
+  SCENE -->|"gemini tokens usage"| USG
+  LOCK -->|"storyboard job (auto-analyzes if needed)"| DIRECTOR --> EDL
+  DIRECTOR --> RUN
+  DIRECTOR -->|"gemini tokens usage"| USG
+  EDL -->|"validate/clamp and save edits"| STORY --> EDL
+  LOCK -->|"render job (auto storyboard if enabled)"| AUDIO
+  EDL --> RENDER
+  AUDIO -->|"narration plan + tts_audio row"| RENDER
+  RENDER --> OUT
+  RENDER -->|"progress callbacks: preparing_audio 56%,<br/>rendering..., finalizing 97%, completed 100%"| PROJ
+  RENDER -->|"usage 1 unit"| USG
+  STUDIO -.->|"poll every 1.2s while active"| CRUD
+  STUDIO -->|"GET /file and ?download=true (Bearer blob)"| FILES --> OUT
+  STUDIO -->|"GET /subtitles.srt"| FILES
 '''),
 }
 

@@ -4,7 +4,7 @@ CreatorOS AI uses open-source libraries and external APIs/SDKs. Respect all appl
 
 ## Backend Dependencies (`backend/requirements.txt`)
 
-| Package | Purpose | License (verify exact installed metadata) |
+| Package | Purpose | License (verify installed metadata) |
 |---|---|---|
 | `fastapi` | REST API framework | MIT License |
 | `uvicorn` | ASGI server | BSD-3-Clause License |
@@ -16,9 +16,11 @@ CreatorOS AI uses open-source libraries and external APIs/SDKs. Respect all appl
 | `bcrypt` | Password hashing | Apache-2.0 License |
 | `python-multipart` | Multipart file upload parsing | Apache-2.0 License |
 | `google-genai` | Official Google Gemini Python SDK | Apache-2.0 License |
-| `groq` | Official Groq Python SDK (optional Whisper transcription) | Apache-2.0 License |
+| `groq` | Official Groq Python SDK (Whisper audio transcription) | Apache-2.0 License |
 | `hindsight-client` | Official Hindsight Memory Python SDK | Apache-2.0 / MIT (per Vectorize package metadata) |
 | `httpx` | HTTP client | BSD-3-Clause License |
+| `edge-tts` | Microsoft Edge online TTS synthesis client | GPL-3.0-or-later |
+| `Pillow` | Title cards, outro branding, logo scaling & watermarks | MIT-CMU (HPND) License |
 | `pytest` / `pytest-asyncio` | Automated test runner | MIT / Apache-2.0 |
 
 ## Frontend Dependencies (`frontend/package.json`)
@@ -35,9 +37,10 @@ CreatorOS AI uses open-source libraries and external APIs/SDKs. Respect all appl
 | `vite` / `typescript` | Build tooling and type checking | MIT / Apache-2.0 |
 | `vitest` / `@testing-library/*` / `jsdom` | Frontend testing | MIT License |
 
-## External Infrastructure & Services (Optional / Runtime)
+## External Infrastructure, Media & APIs
 
 - **PostgreSQL / pgvector:** PostgreSQL License
 - **Hindsight Memory Server (`ghcr.io/vectorize-io/hindsight`):** Vectorize open-source Hindsight license
-- **Groq API & Whisper Models:** Governed by Groq Terms of Service and respective model licenses (e.g., Llama, Whisper).
-- **FFmpeg:** LGPL / GPL depending on build configuration (invoked optionally as an external CLI binary if installed).
+- **Google Gemini API & Groq Whisper API:** Subject to Google API Terms of Service and Groq Terms of Service
+- **Coverr Stock Video API:** Stock clips and provider metadata must preserve Coverr source attributions (`Videos by Coverr`) and comply with Coverr licensing/API terms
+- **FFmpeg / FFprobe:** LGPL / GPL depending on build configuration (invoked as external CLI binaries)

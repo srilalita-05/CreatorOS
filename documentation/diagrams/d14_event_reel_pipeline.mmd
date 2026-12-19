@@ -1,0 +1,71 @@
+flowchart TD
+  subgraph UI["VideoPage — Event Reel Agent tab"]
+    STUDIO["EventReelStudio.tsx<br/>event brief, multi-video/audio/logo upload,<br/>style/audio settings, storyboard editor"]
+  end
+
+  subgraph API["event_projects.py — 18 routes under /api/v1/event-projects"]
+    CRUD["Project CRUD + settings PATCH"]
+    ASSETS["POST /{id}/assets, thumbnail/file, DELETE asset<br/>(bucket media_event 60/min)"]
+    JOBS["POST analyze / storyboard / render -> 202"]
+    STORY["PATCH /{id}/storyboard — validate + clamp EDL"]
+    FILES["GET /{id}/file (MP4), /{id}/subtitles.srt"]
+  end
+
+  subgraph Ingest["Media ingest — media_ingest_service"]
+    UPLOAD["Stream upload to EVENT_MEDIA_DIR/project_{id}<br/>ext + MIME + size check, SHA-256"]
+    PROBE["ffprobe metadata validation<br/>video: thumbnail JPEG; logo: header check"]
+  end
+
+  subgraph Runner["Job runner — process-local, DB-backed"]
+    QUEUE["EventJob row: analyze | storyboard | render<br/>max_attempts 2, payload_json"]
+    LOCK["Per-project asyncio lock<br/>analysis semaphore 2, render semaphore 2<br/>startup recovery resets interrupted jobs"]
+  end
+
+  subgraph Analysis["Analysis worker"]
+    EXTRACT["extract_video_scenes_and_transcript<br/>FFmpeg fps=6, scale=320, blackdetect + scdet<br/>keyframes <= 12; Groq Whisper (chunked, silent skip)"]
+    SCENE["SceneUnderstandingAgent<br/>Gemini multimodal keyframes + transcript + brief"]
+    SCENEDB[("project_detected_scenes")]
+  end
+
+  subgraph Story["Storyboard worker"]
+    DIRECTOR["EventDirectorAgent<br/>Gemini structured EventDirectorOutput<br/>narrative roles, timeline budget, crop_mode"]
+    EDL[("event_projects.storyboard_edl_json")]
+  end
+
+  subgraph Render["Render worker — event_pipeline_service + event_renderer_service"]
+    AUDIO["Audio plan by mode:<br/>narration_only / music_only /<br/>narration_and_music / silent<br/>Edge TTS or uploaded voiceover; uploaded or bundled music"]
+    RENDER["FFmpeg multi-source render:<br/>trim sub-clips, crop or fit_blur framing,<br/>xfade/hard cut, title/outro Pillow cards,<br/>logo watermark, ASS burn-in + SRT,<br/>AAC 192k mix or -an for silent; timeout 600s"]
+    OUT["EVENT_VIDEO_EXPORT_DIR<br/>processed_clips/event_reels/*.mp4 + .srt"]
+  end
+
+  subgraph DB["Database — 25 mapped tables"]
+    PROJ[("event_projects<br/>status + progress")]
+    ASD[("project_media_assets")]
+    RUN[("agent_runs / agent_messages")]
+    USG[("usage_records<br/>llm_tokens, event_video_render")]
+  end
+
+  STUDIO -->|"save / PATCH project"| CRUD --> PROJ
+  STUDIO -->|"upload videos, voiceover, music, logo"| ASSETS --> UPLOAD --> PROBE
+  PROBE --> ASD
+  ASD -->|"voiceover/music/logo links"| PROJ
+  STUDIO -->|"Generate Event Highlight Reel<br/>or Analyze & Preview AI Storyboard"| JOBS --> QUEUE --> LOCK
+  QUEUE --> PROJ
+  LOCK -->|"analyze job"| EXTRACT --> SCENE --> SCENEDB
+  SCENEDB --> SCENE
+  SCENE -->|"summary + scenes JSON"| ASD
+  SCENE --> RUN
+  SCENE -->|"gemini tokens usage"| USG
+  LOCK -->|"storyboard job (auto-analyzes if needed)"| DIRECTOR --> EDL
+  DIRECTOR --> RUN
+  DIRECTOR -->|"gemini tokens usage"| USG
+  EDL -->|"validate/clamp and save edits"| STORY --> EDL
+  LOCK -->|"render job (auto storyboard if enabled)"| AUDIO
+  EDL --> RENDER
+  AUDIO -->|"narration plan + tts_audio row"| RENDER
+  RENDER --> OUT
+  RENDER -->|"progress callbacks: preparing_audio 56%,<br/>rendering..., finalizing 97%, completed 100%"| PROJ
+  RENDER -->|"usage 1 unit"| USG
+  STUDIO -.->|"poll every 1.2s while active"| CRUD
+  STUDIO -->|"GET /file and ?download=true (Bearer blob)"| FILES --> OUT
+  STUDIO -->|"GET /subtitles.srt"| FILES
