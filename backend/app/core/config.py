@@ -52,19 +52,37 @@ class Settings(BaseSettings):
     CLIP_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips")
     AUDIO_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips" / "audio")
     VIDEO_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips" / "assembled")
+    EVENT_MEDIA_DIR: str = str(BACKEND_DIR / "uploads" / "event_projects")
+    KEYFRAME_DIR: str = str(BACKEND_DIR / "processed_clips" / "keyframes")
+    EVENT_VIDEO_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips" / "event_reels")
+    MUSIC_ASSETS_DIR: str = str(BACKEND_DIR / "assets" / "music")
+    FONTS_DIR: str = str(BACKEND_DIR / "assets" / "fonts")
     FFMPEG_PATH: str = "ffmpeg"
     FFPROBE_PATH: str = "ffprobe"
+
+    # --- Event / Hackathon Video Agent ---
+    MAX_PROJECT_VIDEOS: int = 12
+    MAX_VIDEO_FILE_MB: int = 250
+    MAX_AUDIO_UPLOAD_MB: int = 50
+    MAX_LOGO_UPLOAD_MB: int = 10
+    MAX_KEYFRAMES_PER_VIDEO: int = 12
+    SCENE_MIN_DURATION_SECONDS: float = 2.0
+    EVENT_ANALYSIS_CONCURRENCY: int = 2
+    RENDER_CONCURRENCY: int = 2
+    FFMPEG_RENDER_TIMEOUT_SECONDS: int = 600
+    MEDIA_RETENTION_HOURS: int = 168
+    REDIS_URL: str = ""
 
     # --- Microsoft Edge TTS Narration ---
     EDGE_TTS_DEFAULT_VOICE: str = "en-US-AriaNeural"
     EDGE_TTS_MAX_CHARS: int = 15000
     EDGE_TTS_TIMEOUT_SECONDS: float = 45.0
 
-    # --- Stock Video Search (Pixabay Video API) ---
-    PIXABAY_API_KEY: str = ""
-    PIXABAY_API_BASE_URL: str = "https://pixabay.com/api/videos/"
-    PIXABAY_TIMEOUT_SECONDS: float = 20.0
-    PIXABAY_CACHE_TTL_SECONDS: int = 86400
+    # --- Stock Video Search (Coverr API) ---
+    COVERR_API_KEY: str = ""
+    COVERR_API_BASE_URL: str = "https://api.coverr.co"
+    COVERR_TIMEOUT_SECONDS: float = 20.0
+    COVERR_CACHE_TTL_SECONDS: int = 3600
     MAX_STOCK_CLIP_MB: int = 80
 
     RATE_LIMIT_AUTH_PER_MINUTE: int = 30
@@ -93,6 +111,18 @@ class Settings(BaseSettings):
     @property
     def max_upload_bytes(self) -> int:
         return self.MAX_UPLOAD_MB * 1024 * 1024
+
+    @property
+    def max_video_file_bytes(self) -> int:
+        return self.MAX_VIDEO_FILE_MB * 1024 * 1024
+
+    @property
+    def max_audio_upload_bytes(self) -> int:
+        return self.MAX_AUDIO_UPLOAD_MB * 1024 * 1024
+
+    @property
+    def max_logo_upload_bytes(self) -> int:
+        return self.MAX_LOGO_UPLOAD_MB * 1024 * 1024
 
 
 @lru_cache

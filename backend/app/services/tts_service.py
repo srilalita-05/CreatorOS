@@ -1,10 +1,10 @@
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import logging
 import re
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 import edge_tts
@@ -46,6 +46,7 @@ class TTSSynthesisResult:
     duration_seconds: float
     voice: str
     language: str
+    boundaries: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _parse_language_label(voice_dict: dict, short_name: str, locale: str) -> str:
@@ -211,6 +212,7 @@ class EdgeTTSService:
             raise TTSValidationError("Invalid audio storage path.")
 
         max_end_ticks = 0
+        boundaries: List[Dict[str, Any]] = []
 
         async def _stream_audio() -> None:
             nonlocal max_end_ticks
@@ -230,8 +232,18 @@ class EdgeTTSService:
                     elif ctype in ("WordBoundary", "SentenceBoundary"):
                         offset = int(chunk.get("offset") or 0)
                         dur = int(chunk.get("duration") or 0)
+                        text_piece = str(chunk.get("text") or "").strip()
                         if offset + dur > max_end_ticks:
                             max_end_ticks = offset + dur
+                        if text_piece:
+                            boundaries.append(
+                                {
+                                    "type": str(ctype),
+                                    "start": round(offset / 10_000_000.0, 3),
+                                    "end": round((offset + dur) / 10_000_000.0, 3),
+                                    "text": text_piece,
+                                }
+                            )
 
         try:
             await asyncio.wait_for(_stream_audio(), timeout=settings.EDGE_TTS_TIMEOUT_SECONDS)
@@ -259,6 +271,7 @@ class EdgeTTSService:
                 duration_seconds=boundary_duration,
                 voice=clean_voice,
                 language=language_label,
+                boundaries=boundaries,
             )
         except TTSServiceError:
             raise

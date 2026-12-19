@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 import pytest
 
+from app.core.config import settings
 from app.services.dashboard_service import resolve_ffmpeg_binary, resolve_ffprobe_binary
+from app.services.stock_video_service import stock_video_service
 from app.services.tts_service import tts_service
 from app.services.video_assembly_service import (
     compute_timeline_plan,
@@ -162,36 +164,38 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
 
     clips_payload = [
         {
-            "provider": "pixabay",
+            "provider": "coverr",
             "external_id": "101",
             "title": "Landscape clip",
-            "thumbnail_url": "https://cdn.pixabay.com/video/101/thumb.jpg",
-            "preview_url": "https://cdn.pixabay.com/video/101/101_small.mp4",
-            "download_url": "https://cdn.pixabay.com/video/101/101_medium.mp4",
+            "thumbnail_url": "https://cdn.coverr.co/videos/coverr-clip-101/thumbnail?width=640",
+            "preview_url": "https://cdn.coverr.co/videos/coverr-clip-101/360p.mp4",
+            "download_url": "https://cdn.coverr.co/videos/coverr-clip-101/1080p.mp4",
             "duration": 2.0,
             "width": 640,
             "height": 360,
             "aspect_ratio": "16:9",
-            "author_name": "Creator One",
-            "author_url": "https://pixabay.com/users/creator_one-1/",
-            "source_url": "https://pixabay.com/videos/id-101/",
-            "attribution_text": "Video by Creator One on Pixabay",
+            "available_resolutions": ["360p preview", "1080p HD"],
+            "author_name": "Coverr",
+            "author_url": "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api",
+            "source_url": "https://coverr.co/videos/clip-101",
+            "attribution_text": "Videos by Coverr",
         },
         {
-            "provider": "pixabay",
+            "provider": "coverr",
             "external_id": "102",
             "title": "Portrait clip",
-            "thumbnail_url": "https://cdn.pixabay.com/video/102/thumb.jpg",
-            "preview_url": "https://cdn.pixabay.com/video/102/102_small.mp4",
-            "download_url": "https://cdn.pixabay.com/video/102/102_medium.mp4",
+            "thumbnail_url": "https://cdn.coverr.co/videos/coverr-clip-102/thumbnail?width=640",
+            "preview_url": "https://cdn.coverr.co/videos/coverr-clip-102/360p.mp4",
+            "download_url": "https://cdn.coverr.co/videos/coverr-clip-102/1080p.mp4",
             "duration": 2.0,
             "width": 360,
             "height": 480,
             "aspect_ratio": "3:4",
-            "author_name": "Creator Two",
-            "author_url": "https://pixabay.com/users/creator_two-2/",
-            "source_url": "https://pixabay.com/videos/id-102/",
-            "attribution_text": "Video by Creator Two on Pixabay",
+            "available_resolutions": ["360p preview", "1080p HD"],
+            "author_name": "Coverr",
+            "author_url": "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api",
+            "source_url": "https://coverr.co/videos/clip-102",
+            "attribution_text": "Videos by Coverr",
         },
     ]
 
@@ -208,11 +212,11 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
     )
     assert proj_res.status_code == 201
     project_id = proj_res.json()["id"]
-    assert "Creator One" in proj_res.json()["attribution_summary"]
+    assert "Coverr" in proj_res.json()["attribution_summary"]
     assert "output_file_path" not in proj_res.json()
 
-    async def fake_download(url: str, dest: Path, max_bytes=None, provider_name=None):
-        assert provider_name == "pixabay"
+    async def fake_download(url: str, dest: Path, max_bytes=None, provider_name=None, external_id=None):
+        assert provider_name == "coverr"
         src = clip1_src if "101" in url else clip2_src
         dest.write_bytes(src.read_bytes())
         return dest
@@ -311,8 +315,8 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
             json={"text": "Short 2.5s narration."},
         )
 
-    async def fake_download_long(url: str, dest: Path, max_bytes=None, provider_name=None):
-        assert provider_name == "pixabay"
+    async def fake_download_long(url: str, dest: Path, max_bytes=None, provider_name=None, external_id=None):
+        assert provider_name == "coverr"
         src = clip3_src if "101" in url else clip4_src
         dest.write_bytes(src.read_bytes())
         return dest
@@ -367,3 +371,107 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
         # User selections MUST remain intact after failure!
         assert len(failed_proj["selected_clips"]) == 2
         assert failed_proj["audio_id"] == audio_id
+
+
+@pytest.mark.asyncio
+async def test_live_end_to_end_edge_tts_coverr_download_and_ffmpeg_assembly(client, tmp_path: Path):
+    """Full unmocked E2E test: script -> Edge TTS MP3 -> live Coverr search -> real download -> FFmpeg MP4."""
+    if not settings.COVERR_API_KEY.strip():
+        pytest.skip("COVERR_API_KEY is not configured")
+    ffmpeg_bin = resolve_ffmpeg_binary()
+    if not ffmpeg_bin:
+        pytest.skip("FFmpeg binary unavailable on test host")
+
+    stock_video_service.clear_cache()
+    headers = _auth(client, "live_e2e_coverr@example.com")
+
+    # 1. Create script item
+    script_res = client.post(
+        "/api/v1/content",
+        headers=headers,
+        json={
+            "title": "Developer Productivity Workflow",
+            "platform": "Instagram",
+            "language": "English",
+            "hook": "Build better workflows in minutes.",
+            "body": "Combine live narration with curated Coverr footage.",
+            "cta": "Save this template.",
+        },
+    )
+    assert script_res.status_code == 201
+    content_id = script_res.json()["id"]
+
+    # 2. Scene extraction from script
+    scenes_res = client.post(
+        "/api/v1/stock-videos/extract-scenes",
+        headers=headers,
+        json={"content_item_id": content_id, "max_scenes": 2, "use_ai": False},
+    )
+    assert scenes_res.status_code == 200
+    assert len(scenes_res.json()["scenes"]) >= 1
+
+    # 3. Live Edge TTS MP3 synthesis
+    audio_res = client.post(
+        "/api/v1/audio/generate",
+        headers=headers,
+        json={"content_item_id": content_id, "voice": "en-US-AriaNeural"},
+    )
+    assert audio_res.status_code == 201
+    audio_data = audio_res.json()
+    assert audio_data["audio_ready"] is True
+    assert audio_data["duration_seconds"] > 1.0
+
+    # 4. Live Coverr stock footage search
+    search_res = client.get("/api/v1/stock-videos/search?query=coding&per_page=2", headers=headers)
+    assert search_res.status_code == 200
+    clips = search_res.json()["results"]
+    assert len(clips) == 2
+
+    # 5. Create project with 2 real Coverr clips (use lightweight preview URLs for fast CI/E2E bandwidth while testing real HTTPS Coverr CDN download)
+    selected = [dict(c, download_url=c["preview_url"]) for c in clips]
+    proj_res = client.post(
+        "/api/v1/video-studio/projects",
+        headers=headers,
+        json={
+            "title": "Live Coverr E2E Reel",
+            "content_item_id": content_id,
+            "audio_id": audio_data["id"],
+            "aspect_ratio": "9:16",
+            "transition_style": "crossfade",
+            "selected_clips": selected,
+        },
+    )
+    assert proj_res.status_code == 201
+    project_id = proj_res.json()["id"]
+
+    # 6. Render final MP4 using real Coverr downloads + real Edge TTS MP3 + real FFmpeg
+    render_res = client.post(f"/api/v1/video-studio/projects/{project_id}/render", headers=headers)
+    assert render_res.status_code == 202
+
+    final_proj = None
+    for _ in range(120):
+        poll = client.get(f"/api/v1/video-studio/projects/{project_id}", headers=headers)
+        assert poll.status_code == 200
+        final_proj = poll.json()
+        if final_proj["status"] in ("completed", "failed"):
+            break
+        await asyncio.sleep(0.5)
+
+    assert final_proj is not None
+    assert final_proj["status"] == "completed", f"Live E2E render failed: {final_proj.get('error_message')}"
+    assert final_proj["output_ready"] is True
+    assert abs(final_proj["output_duration_seconds"] - audio_data["duration_seconds"]) <= 0.6
+
+    # 7. Download final MP4 and verify H.264 + AAC streams via ffprobe
+    dl = client.get(f"/api/v1/video-studio/projects/{project_id}/file?download=true", headers=headers)
+    assert dl.status_code == 200
+    assert "attachment" in dl.headers["content-disposition"]
+    out_mp4 = tmp_path / "live_coverr_final.mp4"
+    out_mp4.write_bytes(dl.content)
+    detail = _probe_streams_detail(out_mp4)
+    streams = {s["codec_type"]: s for s in detail.get("streams", [])}
+    assert streams["video"]["codec_name"] == "h264"
+    assert streams["video"]["width"] == 1080
+    assert streams["video"]["height"] == 1920
+    assert streams["audio"]["codec_name"] == "aac"
+

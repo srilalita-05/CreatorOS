@@ -6,7 +6,7 @@ export const TOKEN_STORAGE_KEY = 'creatoros_access_token'
 
 export const apiClient = axios.create({
   baseURL: BASE_URL,
-  timeout: 45000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },

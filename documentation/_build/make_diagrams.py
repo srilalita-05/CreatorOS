@@ -22,7 +22,7 @@ flowchart LR
     ORCH["CreatorOrchestrator<br/>6 workflows, 8 agents"]
     HSM["HindsightMemoryService<br/>per-user bank"]
     VID["Video service<br/>upload, FFmpeg, transcripts"]
-    MEDIA["Media production services<br/>Edge TTS, Pexels stock, FFmpeg assembly"]
+    MEDIA["Media production services<br/>Edge TTS, Coverr stock, FFmpeg assembly"]
     ORM["SQLAlchemy 2.0 models"]
   end
 
@@ -31,7 +31,7 @@ flowchart LR
   GEM["Google Gemini API<br/>structured generation"]
   GROQ["Groq Whisper API<br/>optional transcription"]
   EDGE["Microsoft Edge TTS<br/>neural speech (no API key)"]
-  PEX["Pexels Video API + CDN<br/>stock search and clips"]
+  PEX["Coverr Video API + CDN<br/>stock search and clips"]
   FF["FFmpeg / ffprobe<br/>host or backend container"]
 
   SPA -->|"JSON + Bearer JWT"| NGX
@@ -486,10 +486,10 @@ flowchart TB
   BIZ --> PRIV["SecretRedactingFilter on logs<br/>sanitize_memory_text before retain"]
   BIZ --> DB[("Relational DB")]
   BIZ --> HS["Hindsight bank<br/>prefix_user_{id}"]
-  BIZ --> EXT["Gemini / Groq / Pexels API / Edge TTS called from backend"]
-  EXT --> SAFE["Stock clip downloads: HTTPS Pexels host allowlist,<br/>DNS private-IP block, redirect limits, 80 MB cap"]
+  BIZ --> EXT["Gemini / Groq / Coverr API / Edge TTS called from backend"]
+  EXT --> SAFE["Stock clip downloads: HTTPS Coverr host allowlist,<br/>DNS private-IP block, redirect limits, 80 MB cap"]
   BIZ --> FS["Uploads, clips, narration MP3s, assembled MP4s<br/>UUID names, outside web root"]
-  UI -.->|"CSP allows Pexels images/media previews"| PEXW["Pexels-hosted preview media in browser"]
+  UI -.->|"CSP allows Coverr images/media previews"| PEXW["Coverr-hosted preview media in browser"]
 '''),
     "d13_media_production": (1600, 1150, r'''
 flowchart TD
@@ -509,8 +509,8 @@ flowchart TD
     UI -->|"POST /stock-videos/extract-scenes"| SCENES["Scene queries<br/>Gemini if key and configured,<br/>otherwise keyword fallback"]
     SCENES --> UI
     UI -->|"GET /stock-videos/search (query, orientation, page)"| STOCK_API["stock video routes (3)"]
-    STOCK_API -->|"PEXELS_API_KEY required"| PEXELS["Pexels Video API"]
-    PEXELS --> RESULTS["Clip metadata, HD download URL,<br/>author attribution, rate-limit headers"]
+    STOCK_API -->|"COVERR_API_KEY required"| COVERR["Coverr Video API"]
+    COVERR --> RESULTS["Clip metadata, HD download URL,<br/>author attribution, rate-limit headers"]
     RESULTS --> UI
     RESULTS -->|"select up to 15 clips, reorder/replace/remove"| UI
     UI -->|"POST or PATCH project<br/>(audio_id, selected_clips_json, aspect, transition)"| P_API
@@ -523,8 +523,8 @@ flowchart TD
     UI -->|"POST /projects/{id}/render -> 202 queued<br/>(bucket media_render, 30/min)"| RENDER_API["Render endpoint checks:<br/>owned project, FFmpeg, ready audio, >=1 clip"]
     RENDER_API --> TASK["In-process asyncio task<br/>per-project lock (lost on restart)"]
     RENDER_API --> PROJ_DB
-    TASK -->|"safe download: HTTPS Pexels host allowlist,<br/>DNS private-IP block, <=4 redirects, video MIME, 80 MB cap"| CLIPS["Temporary clip files"]
-    PEXELS -->|"HD MP4 URLs"| CLIPS
+    TASK -->|"safe download: HTTPS Coverr host allowlist,<br/>DNS private-IP block, <=4 redirects, video MIME, 80 MB cap"| CLIPS["Temporary clip files"]
+    COVERR -->|"HD MP4 URLs"| CLIPS
     CLIPS --> PROBE["ffprobe duration and resolution"]
     MP3 --> PLAN["Timeline plan:<br/>trim or loop clips to narration duration,<br/>crossfade (0.5s) or concat"]
     PROBE --> PLAN

@@ -22,7 +22,7 @@ META = {
             "expires_at": "Token expiry copied from the JWT. Used to delete expired revocation rows during logout.",
             "revoked_at": "Time the logout revocation row was written (UTC default function).",
         },
-        "extra": "Added by Alembic migration `9c1f2a7b3d4e` (revision after the initial schema). It is the 19th mapped table; older documentation that says 18 models does not count it.",
+        "extra": "Added by Alembic migration `9c1f2a7b3d4e` (revision after the initial schema). The live metadata now has 21 mapped tables after `b4d2e8a1c7f0` added `generated_audio` and `video_projects`; older documentation that says 18 models does not count these later tables.",
     },
     "subscription_plans": {
         "purpose": "Reference table of creator plans seeded at startup by `ensure_default_plans()`: `free` (USD 0, 150 runs, 60 video minutes), `creator_pro` (USD 29, 1,500 runs, 600 minutes), and `studio` (USD 79, 5,000 runs, 1,800 minutes).",
@@ -250,7 +250,7 @@ META = {
             "content_item_id": "Optional FK to `content_items.id` (`SET NULL`). Set when narration is generated from a saved content item; direct text narration leaves it null.",
             "source_text": "Full narration script sent to Edge TTS; capped by `EDGE_TTS_MAX_CHARS` (15,000).",
             "voice": "Selected Edge TTS short name (for example `en-US-AriaNeural`).",
-            "language": "Human-readable language label derived from the selected voice metadata (for example `English (United States)`), not a locale code.",
+            "language": "Human-readable language label derived from cached Edge TTS voice metadata (for example `English (United States)`), or a locale fragment such as `en-US` when voice metadata is unavailable; not strictly a locale code.",
             "rate / pitch": "Speech rate (`+0%` style, -50% to +100%) and pitch (`+0Hz` style, -50Hz to +50Hz). The UI currently exposes rate only and sends `+0Hz` pitch.",
             "file_path": "Server-side MP3 path under `AUDIO_EXPORT_DIR` (`processed_clips/audio` by default). Never returned directly; file streaming uses `/audio/{id}/file`.",
             "status": "`ready` after successful synthesis; the model comment also allows `failed`, but failures generally raise before a row is created or updated.",
@@ -259,19 +259,19 @@ META = {
         "extra": "Deleting audio via `DELETE /audio/{id}` removes the MP3 from disk and sets any linked `video_projects.audio_id` to null. Regenerating replaces the file and deletes the old MP3. A project deletion never deletes audio; an audio deletion does not delete the project.",
     },
     "video_projects": {
-        "purpose": "Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata.",
+        "purpose": "Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Coverr clip metadata, render progress, attribution summary, and final assembled MP4 metadata.",
         "owner": "Per user; optionally linked to a content item and narration audio row.",
         "notes": {
             "content_item_id": "Optional FK to `content_items.id` (`SET NULL`); source script for the video.",
             "audio_id": "Optional FK to `generated_audio.id` (`SET NULL`). Required for rendering; the route checks the attached audio is ready and its file exists.",
-            "selected_clips_json": "JSON list of stock clip objects supplied by the client and validated against the Pexels HTTPS host allowlist. Each entry includes external ID, URLs, duration, dimensions, author, source URL, and attribution text. Up to 15 clips.",
+            "selected_clips_json": "JSON list of stock clip objects supplied by the client and validated against the active provider's HTTPS host allowlist (Coverr initial hosts: `coverr.co`, `cdn.coverr.co`, `storage.coverr.co`; only provider `coverr` is enabled). Each entry includes provider, external ID, title, thumbnail/preview/download URLs, duration, width/height, aspect ratio, available_resolutions[], author, source URL, attribution text, and optional scene_label. Up to 15 clips.",
             "status": "`draft`, `queued`, `downloading_clips`, `rendering`, `completed`, or `failed`. Project edits, render, and delete are blocked with `409` while a render is active.",
             "progress_percent / progress_message": "Updated by the background assembly task as it downloads clips (15–50%), renders (60%), and completes (100%).",
-            "output_file_path": "Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON.",
-            "attribution_summary": "Deduplicated creator and source URL credits built from the selected stock clips.",
+            "output_file_path": "Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON. Output files are named `project_{uuid4hex}.mp4`; `output_safe_filename` stores that name.",
+            "attribution_summary": "Deduplicated credits built from selected clips as `attribution_text (source_url)` entries joined by ` | `. Coverr search clips carry `Videos by Coverr` and a Coverr source/attribution URL.",
             "aspect_ratio / transition_style": "Output dimensions from `9:16`, `16:9`, `1:1`; transitions `crossfade` or `none`.",
         },
-        "extra": "Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1). `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept.",
+        "extra": "Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1, metadata project_id, clips_count, duration_seconds) and deletes any previous output file if the path changed. `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept. If the backend restarts during a render, the task is lost and the row may remain in an active status.",
     },
     "memory_events": {
         "purpose": "Local audit trail of persistent-memory operations shown on the Memory page: bank ID, operation, status, sync flag, memory kind, external ID, query/context, summary, and metadata.",
@@ -396,7 +396,7 @@ a("| `b4d2e8a1c7f0` | Add `generated_audio` and `video_projects` (`backend/alemb
 a("")
 a("- The applied SQLite file contains `alembic_version` plus the 21 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.")
 a("- FastAPI startup calls `Base.metadata.create_all(bind=engine)`, which creates missing tables for the current models. It does not alter existing tables to add new columns. The project README gives `alembic upgrade head` as the migration command.")
-a("- On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 20 public tables and are not documented here.")
+a("- On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 21 application tables (plus `alembic_version`) and are not documented here.")
 a("- No database seed script is required for normal registration; subscription plans are seeded on every startup, and demo data is seeded on first demo login.\n")
 
 a("## 8.5 Data conventions and legacy discrepancies\n")

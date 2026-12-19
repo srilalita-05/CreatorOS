@@ -14,7 +14,7 @@ flowchart LR
     ORCH["CreatorOrchestrator<br/>6 workflows, 8 agents"]
     HSM["HindsightMemoryService<br/>per-user bank"]
     VID["Video service<br/>upload, FFmpeg, transcripts"]
-    MEDIA["Media production services<br/>Edge TTS, Pexels stock, FFmpeg assembly"]
+    MEDIA["Media production services<br/>Edge TTS, Coverr stock, FFmpeg assembly"]
     ORM["SQLAlchemy 2.0 models"]
   end
 
@@ -23,7 +23,7 @@ flowchart LR
   GEM["Google Gemini API<br/>structured generation"]
   GROQ["Groq Whisper API<br/>optional transcription"]
   EDGE["Microsoft Edge TTS<br/>neural speech (no API key)"]
-  PEX["Pexels Video API + CDN<br/>stock search and clips"]
+  PEX["Coverr Video API + CDN<br/>stock search and clips"]
   FF["FFmpeg / ffprobe<br/>host or backend container"]
 
   SPA -->|"JSON + Bearer JWT"| NGX

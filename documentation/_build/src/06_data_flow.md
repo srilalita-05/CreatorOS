@@ -1,6 +1,6 @@
 # 7. Data Flow Diagrams and Data Movement
 
-This chapter explains how data moves through CreatorOS AI from entry to storage and reuse. It covers the end-to-end data lifecycle, memory movement, the content learning loop, the video pipeline, analytics flow, and data retention. It distinguishes clearly between data that is authoritative in the CreatorOS relational database and data that is held by external services.
+This chapter explains how data moves through CreatorOS AI from entry to storage and reuse. It covers the end-to-end data lifecycle, memory movement, the content learning loop, the uploaded-video pipeline, the narration/stock-footage/video-production pipeline, analytics flow, and data retention. It distinguishes clearly between data that is authoritative in the CreatorOS relational database and data that is held by external services.
 
 ## 7.1 End-to-end data lifecycle
 
@@ -18,7 +18,8 @@ This chapter explains how data moves through CreatorOS AI from entry to storage 
 | Review | Edits, regenerated sections, approval status | Updated `content_items` plus new `content_versions` | Regeneration sends current section and memory to Gemini; no token record is created for this direct call |
 | Feedback | Rating, verdict, notes, directive | `content_feedback` | Lesson retained in Hindsight when available; local fallback reads last four feedback rows |
 | Planning | Schedule entry or Library quick-schedule | `content_schedules` | No external social platform receives data |
-| Video | Uploaded media or typed transcript | File on disk plus `uploaded_videos`, `video_transcripts`, `video_clips`, `usage_records` | Audio goes to Groq Whisper when configured; transcript segments go to Gemini; a work summary may be retained in Hindsight; exported MP4 stays on disk |
+| Uploaded video repurposing | Uploaded media or typed transcript | File in `uploads/` plus `uploaded_videos`, `video_transcripts`, `video_clips`, `usage_records` | Audio goes to Groq Whisper when configured; transcript segments go to Gemini; a work summary may be retained in Hindsight; exported clip MP4 stays in `processed_clips/` |
+| Narration and AI Video Producer | Script text, voice/rate, Coverr search/scene queries, selected clips, aspect/transition | `generated_audio` + MP3 in `processed_clips/audio`; `video_projects` (clip JSON, attribution, status, output metadata) + final MP4 in `processed_clips/assembled`; `usage_records` (`tts_audio`, `tts_audio_regen`, `video_assembly`) | Script text goes to Microsoft Edge TTS; search queries go to Coverr; optional Gemini scene queries; stock clips download temporarily from Coverr/CDN with SSRF checks; browser loads Coverr previews under CSP |
 | Analytics | Manually logged post counts or demo sample rows | `analytics_records` | Latest rows and feedback are included in Performance Learning prompts; durable lesson is retained in Hindsight |
 | Memory | Profile facts, feedback, decisions, summaries, manual entries | `memory_events` local audit only | The memory content itself lives in Hindsight under per-user banks; local fallback reads relational data |
 
@@ -30,11 +31,11 @@ The standard request path is shown in Figure 6-3 (D10). Data movement follows th
 2. **Transport boundary.** nginx (Compose) or direct CORS (development) forwards to FastAPI. FastAPI/Pydantic validates and coerces types; invalid data becomes `422` before any database or AI call.
 3. **Identity and ownership.** The JWT resolves the `User`; the route uses `user.id` in every create/filter call. Resource IDs owned by another user yield `404`.
 4. **Service/orchestrator computation.** Data is combined from the database (profile, preferences, recent feedback, analytics, prior content titles), Hindsight recall/reflect, and user input.
-5. **External call boundary.** Gemini receives prompt text built by an agent or direct route helper; Groq receives an audio file path/stream; Hindsight receives retained text. Inputs are sanitized (credentials redacted where the memory service scrubs them).
-6. **Persistence boundary.** Validated outputs are stored in relational rows; a failed run message is stored with error status; external calls that fail do not erase earlier committed steps.
-7. **Response.** The route serializes Pydantic response models. The browser replaces or merges local component state and may trigger a refresh request.
+5. **External call boundary.** Gemini receives prompt text built by an agent or direct route helper; Groq receives an audio file path/stream; Hindsight receives retained text; Edge TTS receives narration text/voice/rate/pitch; Coverr receives search queries and clip downloads; FFmpeg receives validated local paths and argument lists. Inputs are sanitized where the memory service scrubs credentials; Coverr connection errors do not print request URLs containing secrets.
+6. **Persistence boundary.** Validated outputs are stored in relational rows; a failed run message is stored with error status; external calls that fail do not erase earlier committed steps. Files (MP3, clips, assembled MP4, uploaded media) are stored on disk, with only metadata and paths in the database.
+7. **Response.** The route serializes Pydantic response models. The browser replaces or merges local component state and may trigger a refresh request. Video assembly returns `202`; the page then polls project status every 1.2 s while active.
 
-There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, browser-to-Hindsight, or browser-to-FFmpeg path. There is also no server push: pages poll only when the user acts (open page, click refresh, save, or generate).
+There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, browser-to-Hindsight, browser-to-Edge TTS, or browser-to-FFmpeg path. The browser does load Coverr-hosted preview media directly, allowed by nginx CSP. There is no server push (WebSocket/SSE); the only polling loop is the AI Video Producer render-status check.
 
 ## 7.3 Persistent memory data flow
 
@@ -113,7 +114,31 @@ There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, brow
 - A re-analysis removes old clip rows but does not delete old exported files on disk.
 - Upload buffering can hold up to the size limit in process memory before writing, which is a memory-exhaustion risk with concurrent large uploads.
 
-## 7.6 Analytics, feedback, and performance learning data flow
+## 7.6 Narration, stock search, and AI Video Producer data flow
+
+![Audio, stock video, and video assembly pipeline](diagrams/d13_media_production.png)
+
+*Figure 7-4. Edge TTS narration, Coverr stock search, and AI Video Producer assembly. Diagram source: Appendix A, D13. The step-by-step walkthrough is Flow M in Chapter 5.*
+
+**Narration path.**
+1. `AudioNarrationPanel` calls `GET /audio/voices` (Edge TTS voice catalog cached in memory for one hour; stale cache used if refresh fails) and optionally loads saved narrations from `GET /audio` (latest 50, optional `content_item_id` filter).
+2. **Generate** posts text/content item, voice, rate, and pitch to `POST /audio/generate`. The route composes hook/body/CTA when text is blank, validates length/voice/rate/pitch, streams MP3 chunks from Microsoft Edge TTS to a temporary file, tracks word/sentence boundaries, probes duration with ffprobe when available, stores a `generated_audio` row with status `ready`, adds a `tts_audio` usage row, and returns metadata without the server file path.
+3. **Regenerate** uses the same flow on an existing row, updates it in place, records `tts_audio_regen`, and deletes the old MP3 if the path changed. **Preview/download** streams `GET /audio/{id}/file` with `inline` or `attachment` disposition; the browser fetches a blob with its Bearer token. The API-only `DELETE /audio/{id}` removes the row and its MP3.
+
+**Stock search and scene path.**
+1. `POST /stock-videos/extract-scenes` splits a script/content item into up to `max_scenes` texts and asks Gemini for 2–4 word Coverr queries when configured. Any Gemini error falls back to local keyword extraction and reports `extraction_source="keyword_extractor"`; no LLM usage row is written for this direct call.
+2. `GET /stock-videos/search` requires `COVERR_API_KEY`, sends `query` (truncated to 120 chars), `urls=true`, zero-based `page`, `page_size`, `sort`, and `filter=is_premium:false` (plus vertical filters) to `https://api.coverr.co/videos` with `x-api-key`. It normalizes hits (preview/download/preview URLs, duration, dimensions, effective resolution, available-resolutions labels, aspect ratio, title, Coverr attribution), filters square/duration locally, caches the response for 1 hour (up to 200 entries), and returns metadata.
+3. The frontend shows previews and a **Video Credits** panel; selected clips hold metadata only, not downloaded bytes.
+
+**Project and render path.**
+1. `POST/PATCH /video-studio/projects` saves draft fields, owned content/audio references, validated selected clips (HTTPS on Coverr initial hosts), and the deduplicated attribution summary.
+2. `POST /video-studio/projects/{id}/render` returns `202` and starts an in-process asyncio task after checking FFmpeg, ready audio, and clips. A fresh DB session factory is used inside the task.
+3. The task downloads selected clips into a temporary directory (HTTPS host/DNS/SSRF checks, redirect limit, MIME check, 80 MB cap, download telemetry ping), probes each with ffprobe, computes a duration-matched timeline plan (trim or loop, optional crossfade), runs FFmpeg to scale/crop and encode the MP4, atomically writes `project_{uuid}.mp4` into `VIDEO_EXPORT_DIR`, and removes temporary clips. It updates status/progress in `video_projects`, records a `video_assembly` usage row on success, and deletes an older output file if replaced. Failures mark status `failed` at 0% with selections preserved and an error message.
+4. `GET /video-studio/projects/{id}/file` streams or downloads the finished MP4 with ownership checks. `DELETE /video-studio/projects/{id}` (API-only) blocks while active and deletes the output file.
+
+**Background-task boundary.** Render tasks are not durable. A backend restart during `queued`, `downloading_clips`, or `rendering` loses the task and can leave the row in an active status, which blocks edit/render/delete with `409`. There is no cancel endpoint, retry queue, or external worker.
+
+## 7.7 Analytics, feedback, and performance learning data flow
 
 1. **Sources.** Real metrics come from manual `POST /analytics/records`. Demo metrics come only from demo seeding with `is_sample_demo=true`. Content-derived counts come from `content_items` and `content_schedules`.
 2. **Overview aggregation.** The overview query loads all records for the user (no pagination), all content and schedules, and feedback ordered by creation. It computes totals over all records and splits counts by sample flag; the data label states which mix exists.
@@ -122,7 +147,7 @@ There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, brow
 5. **No automatic sync.** CreatorOS does not call any social platform analytics API. Counts exist only when a user, test, or demo seeder writes them.
 6. **UI behavior.** The Analytics page displays the integrity banner, totals, charts, insight panel, and feedback history. It does not display `updated_strategy` or run trace from the performance-learning response.
 
-## 7.7 Data classification and retention summary
+## 7.8 Data classification and retention summary
 
 | Data class | Examples | Where stored | Retention and deletion in current code |
 |---|---|---|---|
@@ -131,15 +156,16 @@ There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, brow
 | Creator profile data | Niche, audience, tone, goals, avoided topics, handles | `creator_profiles`, `creator_preferences`, `social_accounts` | Updated by onboarding; no separate delete; removed with user cascade only on demo reset |
 | Creative work | Ideas, content items, versions, feedback | `content_ideas`, `content_items`, `content_versions`, `content_feedback` | Content items can be deleted by owner; versions and feedback cascade; ideas have no delete endpoint |
 | Planning data | Internal schedule entries | `content_schedules` | Owner can delete entries; content FK becomes null on content deletion |
-| Media and derivatives | Uploads, extracted audio, transcripts, clips, exported MP4s | Upload and clip directories on disk; metadata/segments in database | No delete/retention endpoint for videos; old export files persist after re-analysis |
+| Uploaded media and derivatives | Uploads, extracted audio, transcripts, clips, exported clip MP4s | `uploads/` and `processed_clips/` on disk; metadata/segments in database | No delete/retention endpoint for uploaded videos; old export files persist after re-analysis |
+| Generated narration and stock-video projects | Edge TTS MP3s, narration text/voice metadata, project script/selected clip JSON/credits, assembled MP4s, temporary downloaded stock clips | `processed_clips/audio` + `generated_audio`; `processed_clips/assembled` + `video_projects`; temporary stock clips in OS temp dir | Audio delete (API-only) removes row and MP3; project delete (API-only) removes row and final MP4 while not rendering; temporary clips are removed after each render; deleting content/audio nulls project links (`SET NULL`); no retention or automatic cleanup for abandoned failed renders |
 | Performance data | Views, likes, saves, shares, CTR, sample flag | `analytics_records` | No update/delete endpoint; no automatic sync |
 | Operational traces and usage | Agent runs, messages, token/run usage, memory audit | `agent_runs`, `agent_messages`, `usage_records`, `memory_events` | No delete or pruning endpoint; grow with use |
 | Persistent memory | Profile facts, decisions, lessons, summaries, manual entries | Hindsight bank plus local audit rows | Clear bank removes remote valid memories only; local relational fallback data remains; re-analysis/deletion of content does not remove memory |
-| Configuration secrets | Database URL password, JWT secret, API keys | Environment/`.env`, process memory | Not stored in database; excluded from logs by redaction (except unredacted environment access by operators) |
+| Configuration secrets | Database URL password, JWT secret, Gemini/Groq/Hindsight/Coverr API keys | Environment/`.env`, process memory | Not stored in database; excluded from logs by redaction where configured (except unredacted environment access by operators). Edge TTS needs outbound network but no project key |
 
 **Backup and portability.** The repository defines named Docker volumes for PostgreSQL, uploads, and exported clips. It defines no scheduled backup, export, or restore procedure. A deployment must add database/volume backup and test restore separately. SQLite development data is a local file (`backend/creatoros_local.db`) and requires file-level backup if used for important data.
 
-## 7.8 Data consistency and failure boundaries
+## 7.9 Data consistency and failure boundaries
 
 | Scenario | What is committed | What may be missing | How to reconcile |
 |---|---|---|---|
@@ -154,6 +180,12 @@ There is no hidden browser-to-database, browser-to-Gemini, browser-to-Groq, brow
 | Logout revocation DB write fails | Route swallows the error and returns success; browser clears local token | `revoked_tokens` row | Token stays valid until expiry; this requires the user to sign in again and is a known residual risk |
 | Demo reset clear fails | Demo user is still deleted and recreated locally | Old Hindsight bank under old user ID | Old bank is unreachable through the new user ID but may still exist on the Hindsight server and needs operator cleanup |
 | Browser times out at 45 seconds | Backend may still complete and commit the workflow | Client sees an error even though data or run exists | Refresh the page or check Agent Control Center before retrying to avoid duplicate work |
+| Edge TTS synthesis fails | No `generated_audio` row is created (generate) or the old row/MP3 stays unchanged (regenerate); failure usage is not recorded | New MP3 | Retry with valid text/voice/rate and check backend outbound connectivity |
+| Coverr search returns 503/502/429/504 | No project or clip rows change; search cache unchanged | Search results | Add/fix `COVERR_API_KEY`, wait for limits, or retry; scene/keyword fallback still works |
+| Background video render fails after `202` | Project row set to `failed` at 0% with error message; selections preserved; temporary clips cleaned | Final MP4 and `video_assembly` usage row | Fix the cause (clip URL/host, disk, FFmpeg) and start render again |
+| Backend restarts during render | Task is lost; row may stay `queued`/`downloading_clips`/`rendering`; project edit/render/delete returns `409` | Final MP4; no automatic retry | Operator must correct the row manually; there is no recovery job |
+| Audio deleted during active render (API) | Audio row deleted and MP3 file removed; video project audio FK becomes null; running render may fail if it has not read/finished the audio | Final MP4 | Do not delete narration during a render; re-generate/attach audio and retry |
+| Project delete while rendering | Rejected with `409`; project and output unchanged | — | Wait for render to finish or fail before deleting |
 
 This table is the practical rule for support: a browser error does not always mean nothing happened on the server. Check the run trace, Library, calendar, and video lists before repeating an action.
 

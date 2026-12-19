@@ -305,11 +305,13 @@ async def assemble_narrated_video(
                 )
             clip_dest = tmp_dir / f"clip_{idx}_{clip.get('external_id', idx)}.mp4"
             provider_name = str(clip.get("provider") or stock_video_service.default_provider_name)
+            ext_id = str(clip.get("external_id") or "")
             try:
                 await stock_video_service.download_stock_clip_safely(
                     download_url,
                     clip_dest,
                     provider_name=provider_name,
+                    external_id=ext_id,
                 )
             except StockVideoError as exc:
                 raise VideoAssemblyError(

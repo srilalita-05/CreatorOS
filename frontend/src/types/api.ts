@@ -216,7 +216,7 @@ export interface IntegrationStatusSummary {
   hindsight_connected: boolean
   ffmpeg_available: boolean
   edge_tts_available?: boolean
-  pixabay_configured?: boolean
+  coverr_configured?: boolean
 }
 
 export interface DashboardOverviewResponse {
@@ -409,6 +409,7 @@ export interface StockVideoClipItem {
   width: number
   height: number
   aspect_ratio: string
+  available_resolutions?: string[]
   author_name: string
   author_url: string
   source_url: string
@@ -424,6 +425,8 @@ export interface StockVideoSearchResponse {
   total_results: number
   rate_limit_remaining: number | null
   rate_limit_reset: number | null
+  attribution_credit?: string
+  attribution_url?: string
   results: StockVideoClipItem[]
 }
 
@@ -443,7 +446,9 @@ export interface VideoStudioCapabilities {
   ffmpeg_available: boolean
   edge_tts_available: boolean
   stock_video_provider: string
-  pixabay_configured: boolean
+  coverr_configured: boolean
+  attribution_credit?: string
+  attribution_url?: string
   max_stock_clip_mb: number
   aspect_ratios: Array<'9:16' | '16:9' | '1:1'>
   transitions: Array<'crossfade' | 'none'>
@@ -469,4 +474,164 @@ export interface VideoProjectItem {
   audio: GeneratedAudioItem | null
   created_at: string
   updated_at: string
+}
+
+export type EventAudioMode = 'narration_only' | 'music_only' | 'narration_and_music' | 'silent'
+export type EventStylePreset =
+  | 'professional'
+  | 'cinematic'
+  | 'energetic'
+  | 'documentary'
+  | 'social_highlight'
+export type EventAssetKind = 'video' | 'voiceover' | 'music' | 'logo'
+
+export interface EventDetectedSceneItem {
+  id: number
+  media_asset_id: number
+  scene_index: number
+  start_seconds: number
+  end_seconds: number
+  activity_type: string
+  visual_description: string
+  transcript_excerpt: string
+  relevance_score: number
+  has_audible_speech: boolean
+  recommended_crop_mode: 'crop' | 'fit_blur'
+  suggested_caption: string
+  keyframes_count: number
+  created_at: string
+}
+
+export interface EventMediaAssetItem {
+  id: number
+  event_project_id: number
+  asset_kind: EventAssetKind
+  original_filename: string
+  mime_type: string
+  size_bytes: number
+  duration_seconds: number
+  width: number
+  height: number
+  fps: number
+  video_codec: string
+  audio_codec: string
+  has_video_stream: boolean
+  has_audio_stream: boolean
+  thumbnail_ready: boolean
+  validation_status: string
+  analysis_status: string
+  transcript_text: string
+  analysis_summary: string
+  error_message: string
+  sort_order: number
+  scenes: EventDetectedSceneItem[]
+  created_at: string
+  updated_at: string
+}
+
+export interface StoryboardSlotItem {
+  slot_index: number
+  asset_id: number
+  scene_id: number | null
+  start_seconds: number
+  end_seconds: number
+  narrative_role: string
+  visual_note: string
+  transition: 'crossfade' | 'none'
+  crop_mode: 'crop' | 'fit_blur'
+  caption: string
+  use_clip_audio: boolean
+}
+
+export interface EventStoryboardEDL {
+  storyboard_theme?: string
+  title_card_text?: string
+  title_card_subtitle?: string
+  outro_card_text?: string
+  outro_card_subtitle?: string
+  narration_script?: string
+  timeline_clips?: StoryboardSlotItem[]
+}
+
+export interface EventJobItem {
+  id: number
+  event_project_id: number
+  job_type: string
+  status: string
+  progress_percent: number
+  stage: string
+  message: string
+  attempts: number
+  max_attempts: number
+  error_message: string
+  started_at?: string | null
+  completed_at?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EventProjectItem {
+  id: number
+  event_name: string
+  event_description: string
+  event_date: string
+  event_location: string
+  organizer: string
+  highlights: string[]
+  target_duration_seconds: number
+  aspect_ratio: '9:16' | '16:9' | '1:1'
+  style_preset: EventStylePreset
+  custom_instructions: string
+  audio_mode: EventAudioMode
+  narration_source: string
+  voiceover_asset_id: number | null
+  music_asset_id: number | null
+  logo_asset_id: number | null
+  tts_audio_id: number | null
+  music_track_key: string
+  tts_voice: string
+  include_original_audio: boolean
+  captions_enabled: boolean
+  include_title_cards: boolean
+  use_event_logo: boolean
+  brand_color: string
+  storyboard_edl: EventStoryboardEDL
+  status: string
+  progress_percent: number
+  progress_stage: string
+  progress_message: string
+  output_ready: boolean
+  subtitle_ready: boolean
+  output_duration_seconds: number
+  output_size_bytes: number
+  output_metadata: Record<string, unknown>
+  error_message: string
+  agent_run_id: number | null
+  assets: EventMediaAssetItem[]
+  latest_job: EventJobItem | null
+  created_at: string
+  updated_at: string
+}
+
+export interface BundledMusicTrack {
+  key: string
+  title: string
+  mood: string
+}
+
+export interface EventReelCapabilities {
+  ffmpeg_available: boolean
+  gemini_configured: boolean
+  gemini_model: string
+  groq_whisper_configured: boolean
+  edge_tts_available: boolean
+  max_project_videos: number
+  max_video_file_mb: number
+  max_audio_upload_mb: number
+  max_logo_upload_mb: number
+  max_keyframes_per_video: number
+  aspect_ratios: Array<'9:16' | '16:9' | '1:1'>
+  styles: EventStylePreset[]
+  audio_modes: EventAudioMode[]
+  bundled_music_tracks: BundledMusicTrack[]
 }

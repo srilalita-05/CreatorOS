@@ -54,10 +54,19 @@ services:
       HINDSIGHT_API_URL: http://hindsight:8888
       HINDSIGHT_API_KEY: ${HINDSIGHT_API_KEY:-}
       HINDSIGHT_BANK_ID_PREFIX: ${HINDSIGHT_BANK_ID_PREFIX:-creatoros}
-      PIXABAY_API_KEY: ${PIXABAY_API_KEY:-}
+      COVERR_API_KEY: ${COVERR_API_KEY:-}
       EDGE_TTS_DEFAULT_VOICE: ${EDGE_TTS_DEFAULT_VOICE:-en-US-AriaNeural}
       AUDIO_EXPORT_DIR: /app/processed_clips/audio
       VIDEO_EXPORT_DIR: /app/processed_clips/assembled
+      EVENT_MEDIA_DIR: /app/uploads/event_projects
+      KEYFRAME_DIR: /app/processed_clips/keyframes
+      EVENT_VIDEO_EXPORT_DIR: /app/processed_clips/event_reels
+      MUSIC_ASSETS_DIR: /app/assets/music
+      MAX_PROJECT_VIDEOS: ${MAX_PROJECT_VIDEOS:-12}
+      MAX_VIDEO_FILE_MB: ${MAX_VIDEO_FILE_MB:-250}
+      EVENT_ANALYSIS_CONCURRENCY: ${EVENT_ANALYSIS_CONCURRENCY:-2}
+      RENDER_CONCURRENCY: ${RENDER_CONCURRENCY:-2}
+      FFMPEG_RENDER_TIMEOUT_SECONDS: ${FFMPEG_RENDER_TIMEOUT_SECONDS:-600}
     volumes:
       - upload_data:/app/uploads
       - clip_data:/app/processed_clips

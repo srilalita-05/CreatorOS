@@ -25,10 +25,12 @@ from app.schemas.video import (
 )
 from app.services.dashboard_service import is_ffmpeg_available
 from app.services.video_service import (
+    ALLOWED_MIME_PREFIXES,
+    ALLOWED_VIDEO_EXTENSIONS,
     export_video_clip,
     extract_audio_mp3,
-    probe_duration_seconds,
-    validate_and_store_upload,
+    probe_media_metadata,
+    stream_upload_to_path,
 )
 from app.workflows.orchestrator import orchestrator
 
@@ -107,23 +109,18 @@ async def upload_video(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    max_bytes = settings.max_upload_bytes
-    chunks: List[bytes] = []
-    total = 0
-    while True:
-        chunk = await file.read(1024 * 1024)
-        if not chunk:
-            break
-        total += len(chunk)
-        if total > max_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"File exceeds {settings.MAX_UPLOAD_MB} MB upload limit.",
-            )
-        chunks.append(chunk)
-    content_bytes = b"".join(chunks)
-    original_name, safe_name, stored_path = validate_and_store_upload(file, content_bytes)
-    duration = await probe_duration_seconds(stored_path)
+    original_name, safe_name, stored_path, size_bytes, _digest = await stream_upload_to_path(
+        file=file,
+        dest_dir=Path(settings.UPLOAD_DIR),
+        max_bytes=settings.max_upload_bytes,
+        allowed_extensions=ALLOWED_VIDEO_EXTENSIONS,
+        allowed_mime_prefixes=ALLOWED_MIME_PREFIXES,
+    )
+
+    meta = await probe_media_metadata(stored_path)
+    duration = float(meta.get("duration_seconds") or 0.0)
+    has_audio = bool(meta.get("has_audio_stream"))
+    ffmpeg_ok = is_ffmpeg_available()
 
     video = UploadedVideo(
         user_id=current_user.id,
@@ -132,7 +129,7 @@ async def upload_video(
         safe_filename=safe_name,
         file_path=str(stored_path),
         mime_type=file.content_type or "video/mp4",
-        size_bytes=len(content_bytes),
+        size_bytes=size_bytes,
         duration_seconds=duration,
         processing_status="uploaded",
         pipeline_notes="File validated and saved safely.",
@@ -140,44 +137,70 @@ async def upload_video(
     db.add(video)
     db.flush()
 
-    audio_path = await extract_audio_mp3(stored_path)
-    if audio_path is None:
+    if not ffmpeg_ok:
         video.processing_status = "unavailable_ffmpeg"
         video.pipeline_notes = (
             "Video saved safely, but FFmpeg is unavailable on this machine to extract audio. "
             "Use the timestamped transcript import workflow to run Video Intelligence analysis."
         )
-    elif not groq_service.is_configured:
+    elif meta.get("has_video_stream") and not has_audio and stored_path.suffix.lower() not in {".mp3", ".wav", ".m4a"}:
         video.processing_status = "uploaded"
         video.pipeline_notes = (
-            "Audio extracted via FFmpeg, but GROQ_API_KEY is not configured for Whisper transcription. "
-            "Configure GROQ_API_KEY or attach a timestamped transcript."
+            "Video saved safely (no audio stream detected — skipped speech extraction). "
+            "Use timestamped transcript import or Event Reel Studio for visual analysis."
         )
     else:
-        try:
-            tr_res = await groq_service.transcribe_audio(audio_path, language=language)
-            segs = [
-                {"start": s.start, "end": s.end, "text": s.text} for s in tr_res.segments
-            ]
-            if not segs and tr_res.text:
-                segs = [{"start": 0.0, "end": max(1.0, duration or 10.0), "text": tr_res.text}]
-            db.add(
-                VideoTranscript(
-                    user_id=current_user.id,
-                    video_id=video.id,
-                    language=tr_res.language,
-                    full_text=tr_res.text,
-                    segments_json=segs,
-                    transcription_source="groq_whisper",
-                )
-            )
-            video.processing_status = "transcript_ready"
+        audio_path = await extract_audio_mp3(stored_path)
+        is_temp_mp3 = audio_path is not None and audio_path != stored_path
+        if audio_path is None:
+            video.processing_status = "uploaded"
             video.pipeline_notes = (
-                f"Audio extracted via FFmpeg and transcribed via Groq ({tr_res.model_used}) in {tr_res.latency_ms}ms."
+                "Video saved safely, but no transcodable audio track was detected "
+                f"({meta.get('error') or 'silent or metadata-only clip'}). "
+                "Use the timestamped transcript import workflow if needed."
             )
-        except GroqServiceError as exc:
-            video.processing_status = "failed"
-            video.pipeline_notes = f"Groq transcription failed: {exc.message}"
+        elif not groq_service.is_configured:
+            video.processing_status = "uploaded"
+            video.pipeline_notes = (
+                "Audio extracted via FFmpeg, but GROQ_API_KEY is not configured for Whisper transcription. "
+                "Configure GROQ_API_KEY or attach a timestamped transcript."
+            )
+            if is_temp_mp3 and audio_path.exists():
+                try:
+                    audio_path.unlink()
+                except OSError:
+                    pass
+        else:
+            try:
+                tr_res = await groq_service.transcribe_audio(audio_path, language=language)
+                segs = [
+                    {"start": s.start, "end": s.end, "text": s.text} for s in tr_res.segments
+                ]
+                if not segs and tr_res.text:
+                    segs = [{"start": 0.0, "end": max(1.0, duration or 10.0), "text": tr_res.text}]
+                db.add(
+                    VideoTranscript(
+                        user_id=current_user.id,
+                        video_id=video.id,
+                        language=tr_res.language,
+                        full_text=tr_res.text,
+                        segments_json=segs,
+                        transcription_source="groq_whisper",
+                    )
+                )
+                video.processing_status = "transcript_ready"
+                video.pipeline_notes = (
+                    f"Audio extracted via FFmpeg and transcribed via Groq ({tr_res.model_used}) in {tr_res.latency_ms}ms."
+                )
+            except GroqServiceError as exc:
+                video.processing_status = "failed"
+                video.pipeline_notes = f"Groq transcription failed: {exc.message}"
+            finally:
+                if is_temp_mp3 and audio_path.exists():
+                    try:
+                        audio_path.unlink()
+                    except OSError:
+                        pass
 
     db.add(
         UsageRecord(

@@ -50,16 +50,17 @@ class GeneratedAudioResponse(BaseModel):
 
 
 class StockVideoClipItem(BaseModel):
-    provider: str = Field(default="pixabay", min_length=1, max_length=32)
+    provider: str = Field(default="coverr", min_length=1, max_length=32)
     external_id: str = Field(..., min_length=1, max_length=64)
     title: str = Field(default="Stock Clip", max_length=255)
     thumbnail_url: str = Field(default="", max_length=1000)
     preview_url: str = Field(default="", max_length=1000)
     download_url: str = Field(..., min_length=8, max_length=1500)
     duration: float = Field(default=5.0, gt=0.0, le=600.0)
-    width: int = Field(default=1280, ge=0)
-    height: int = Field(default=720, ge=0)
+    width: int = Field(default=1920, ge=0)
+    height: int = Field(default=1080, ge=0)
     aspect_ratio: str = Field(default="16:9", max_length=32)
+    available_resolutions: List[str] = Field(default_factory=list)
     author_name: str = Field(default="", max_length=150)
     author_url: str = Field(default="", max_length=1000)
     source_url: str = Field(default="", max_length=1000)
@@ -68,13 +69,15 @@ class StockVideoClipItem(BaseModel):
 
 
 class StockVideoSearchResponse(BaseModel):
-    provider: str = "pixabay"
+    provider: str = "coverr"
     query: str
     page: int
     per_page: int
     total_results: int
     rate_limit_remaining: Optional[int] = None
     rate_limit_reset: Optional[int] = None
+    attribution_credit: str = "Videos by Coverr"
+    attribution_url: str = "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api"
     results: List[StockVideoClipItem]
 
 

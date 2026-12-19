@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, Download, Film, Scissors, Sparkles, Upload, Video } from 'lucide-react'
+import { AlertCircle, CalendarDays, Download, Film, Scissors, Sparkles, Upload, Video } from 'lucide-react'
+import { EventReelStudio } from '../components/EventReelStudio'
 import { VideoProducerStudio } from '../components/VideoProducerStudio'
 import { useToast } from '../contexts/ToastContext'
 import { apiClient, downloadAuthorizedFile, extractApiError } from '../services/api'
@@ -20,10 +21,11 @@ export function VideoPage() {
   const contentIdParam = searchParams.get('contentId')
   const parsedContentId = contentIdParam ? Number(contentIdParam) : null
   const initialContentId = parsedContentId && !Number.isNaN(parsedContentId) ? parsedContentId : null
-  const activeTab: 'producer' | 'repurpose' =
-    searchParams.get('tab') === 'repurpose' ? 'repurpose' : 'producer'
+  const rawTab = searchParams.get('tab')
+  const activeTab: 'event' | 'producer' | 'repurpose' =
+    rawTab === 'event' ? 'event' : rawTab === 'repurpose' ? 'repurpose' : 'producer'
 
-  const setTab = (tab: 'producer' | 'repurpose') => {
+  const setTab = (tab: 'event' | 'producer' | 'repurpose') => {
     const next = new URLSearchParams(searchParams)
     next.set('tab', tab)
     setSearchParams(next, { replace: true })
@@ -205,12 +207,12 @@ export function VideoPage() {
         <div>
           <h1 className="text-2xl font-bold text-white sm:text-3xl">Video Intelligence Studio</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Produce narrated stock videos from scripts with Edge TTS &amp; Pixabay, or repurpose long-form videos into clips.
+            Produce narrated stock videos from scripts with Edge TTS &amp; Coverr, or repurpose long-form videos into clips.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl border border-slate-700/80 bg-slate-900/70 p-1 text-xs">
+          <div className="inline-flex flex-wrap rounded-xl border border-slate-700/80 bg-slate-900/70 p-1 text-xs">
             <button
               type="button"
               onClick={() => setTab('producer')}
@@ -222,6 +224,18 @@ export function VideoPage() {
             >
               <Video className="h-3.5 w-3.5" aria-hidden="true" />
               AI Video Producer
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('event')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+                activeTab === 'event'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+              Event Reel Agent
             </button>
             <button
               type="button"
@@ -253,6 +267,8 @@ export function VideoPage() {
 
       {activeTab === 'producer' ? (
         <VideoProducerStudio initialContentId={initialContentId} />
+      ) : activeTab === 'event' ? (
+        <EventReelStudio />
       ) : (
         <>
 

@@ -85,7 +85,7 @@ class IntegrationStatusSummary(BaseModel):
     hindsight_connected: bool
     ffmpeg_available: bool
     edge_tts_available: bool = True
-    pixabay_configured: bool = False
+    coverr_configured: bool = False
 
 
 class DashboardOverviewResponse(BaseModel):

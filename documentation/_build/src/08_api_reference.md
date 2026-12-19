@@ -78,9 +78,9 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 | API-58 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio/{audio_id}` | JWT | No | audio_id* | 200: GeneratedAudioResponse; 422: HTTPValidationError |
 | API-59 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio/{audio_id}/file` | JWT | No | audio_id*, download | 200: Successful Response; 422: HTTPValidationError |
 | API-60 | Audio Narration (Edge TTS) | `DELETE` | `/api/v1/audio/{audio_id}` | JWT | No | audio_id* | 200: Successful Response; 422: HTTPValidationError |
-| API-61 | Stock Video Search (Pexels) | `GET` | `/api/v1/stock-videos/capabilities` | JWT | No | — | 200: Successful Response |
-| API-62 | Stock Video Search (Pexels) | `GET` | `/api/v1/stock-videos/search` | JWT | Yes (media_stock) | query*, orientation, size, page, per_page, min_duration, max_duration | 200: StockVideoSearchResponse; 422: HTTPValidationError |
-| API-63 | Stock Video Search (Pexels) | `POST` | `/api/v1/stock-videos/extract-scenes` | JWT | Yes (media_stock) | `ExtractScenesRequest` | 200: ExtractScenesResponse; 422: HTTPValidationError |
+| API-61 | Stock Video Search (Coverr) | `GET` | `/api/v1/stock-videos/capabilities` | JWT | No | — | 200: Successful Response |
+| API-62 | Stock Video Search (Coverr) | `GET` | `/api/v1/stock-videos/search` | JWT | Yes (media_stock) | query*, orientation, sort, page, per_page, min_duration, max_duration, provider | 200: StockVideoSearchResponse; 422: HTTPValidationError |
+| API-63 | Stock Video Search (Coverr) | `POST` | `/api/v1/stock-videos/extract-scenes` | JWT | Yes (media_stock) | `ExtractScenesRequest` | 200: ExtractScenesResponse; 422: HTTPValidationError |
 | API-64 | AI Video Production | `GET` | `/api/v1/video-studio/capabilities` | JWT | No | — | 200: Successful Response |
 | API-65 | AI Video Production | `GET` | `/api/v1/video-studio/projects` | JWT | No | — | 200: array[VideoProjectResponse] |
 | API-66 | AI Video Production | `POST` | `/api/v1/video-studio/projects` | JWT | No | `CreateVideoProjectRequest` | 201: VideoProjectResponse; 422: HTTPValidationError |
@@ -1417,7 +1417,7 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 ### 9.14.2 API-55 — POST `/api/v1/audio/generate`
 
-**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 30/min default).
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)).
 
 **Request schema:** `GenerateAudioRequest` (`application/json`).
 
@@ -1446,7 +1446,7 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 ### 9.14.3 API-56 — POST `/api/v1/audio/{audio_id}/regenerate`
 
-**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 30/min default).
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)).
 
 **Request schema:** `RegenerateAudioRequest` (`application/json`).
 
@@ -1565,57 +1565,58 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 **Notes.** Deleting audio does not delete video projects. A project that relied on it can no longer render until another audio is attached.
 
-## 9.15 Stock Video Search (Pexels)
+## 9.15 Stock Video Search (Coverr)
 
 ### 9.15.1 API-61 — GET `/api/v1/stock-videos/capabilities`
 
 **Auth:** JWT required. **Rate limit:** Not rate-limited.
 
-**Purpose.** Report whether Pexels stock video search is configured and related limits.
+**Purpose.** Report whether Coverr stock video search is configured and related limits.
 
 **Request.** None.
 
-**Behavior and side effects.** Reads Pexels key presence and settings.
+**Behavior and side effects.** Reads the active provider (`stock_video_service.default_provider_name` = `coverr`), the Coverr key presence, and settings.
 
-**Response.** OpenAPI responses: `200` Successful Response. `200 {provider: "pexels", configured, max_clip_mb, attribution_required: true}`.
+**Response.** OpenAPI responses: `200` Successful Response. `200 {provider: "coverr", configured, max_clip_mb, attribution_required: true, attribution_credit: "Videos by Coverr", attribution_url: "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api"}`.
 
 **Errors.** `401`.
 
-**Frontend mapping.** `VideoProducerStudio` banner; it also reads `/video-studio/capabilities` for the same flag.
+**Frontend mapping.** Not called directly by the frontend; `VideoProducerStudio` uses `/video-studio/capabilities` and `GET /stock-videos/search`.
 
-**Notes.** Does not call Pexels; it does not prove the key is valid.
+**Notes.** Does not call Coverr; `configured: true` only means the key string is non-empty, not that Coverr accepts it.
 
 ### 9.15.2 API-62 — GET `/api/v1/stock-videos/search`
 
-**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 30/min default).
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)).
 
-**Purpose.** Search Pexels for stock video clips and return normalized metadata and attribution fields.
+**Purpose.** Search Coverr for stock video clips and return normalized metadata and attribution fields.
 
-**Request.** Query: required `query` (1–200 chars); optional `orientation` (landscape|portrait|square), `size` (small|medium|large), `page` (1–50, default 1), `per_page` (1–30, default 12), `min_duration` (>=1), `max_duration` (>=1).
+**Request.** Query: required `query` (1–200 chars); optional `orientation` (portrait|landscape|square; anything else means all), `sort` (popular|trending|date; anything else defaults to `popular`), `page` (1–50, default 1), `per_page` (1–30, default 12), `min_duration` (>=1 sec), `max_duration` (>=1 sec), `provider` (optional; only `coverr` is enabled).
 
 | Parameter | In | Required | Type |
 |---|---|---|---|
 | `query` | query | Yes | `string` |
 | `orientation` | query | No | `string | null` |
-| `size` | query | No | `string | null` |
+| `sort` | query | No | `string | null` |
 | `page` | query | No | `integer` |
 | `per_page` | query | No | `integer` |
 | `min_duration` | query | No | `integer | null` |
 | `max_duration` | query | No | `integer | null` |
+| `provider` | query | No | `string | null` |
 
-**Behavior and side effects.** Rate-limited (bucket `media_stock`, 60/min default). Requires `PEXELS_API_KEY`; calls `https://api.pexels.com/videos/search` with the key in the `Authorization` header. Picks an efficient preview MP4 and an HD MP4 up to 1080p, formats title/aspect ratio, builds author/source/attribution fields, and parses rate-limit headers.
+**Behavior and side effects.** Rate-limited (bucket `media_stock`, 60/min default). Resolves the provider (unknown provider returns `400`) and requires `COVERR_API_KEY` (`503` if missing). Calls `COVERR_API_BASE_URL` (default `https://api.coverr.co`) + `/videos` with `httpx`, authenticating with the `x-api-key` header. Parameters: `query` (truncated to 120 chars), `urls=true`, zero-based `page` (`page - 1`), `page_size` (route/service `per_page`, raised up to 3× capped at 100 when local square/duration filtering is active), `sort`, and `filter=is_premium:false` plus `is_vertical:true` for portrait or `is_vertical:false` for landscape (square and duration filters are applied client-side; portrait/landscape are server-filtered and also re-checked locally). Responses are cached in memory per key digest/query/filters for `COVERR_CACHE_TTL_SECONDS` (1 h default, minimum 60 s, max 200 entries). For each hit it reads `urls.mp4_preview` or fallback URLs, picks preview as `mp4_preview || mp4 || mp4_download` and download as `mp4 || mp4_download || mp4_preview` (HTTPS only), reads thumbnail/poster, duration (default 5.0 s), `max_width`/`max_height` (default 1920×1080), `is_vertical`, resolution labels (`360p preview`, `720p HD`, `source`), effective output width/height scaled when the HD label is lower than source, title (fallback tags or `Coverr Clip #{id}`), and builds the Coverr source URL (`https://coverr.co/videos/{slug}?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api`) or attribution URL. It reads `X-RateLimit-*` headers if present.
 
-**Response.** OpenAPI responses: `200` StockVideoSearchResponse; `422` HTTPValidationError. `200 StockVideoSearchResponse`: provider, query, page, per_page, total_results, rate_limit_remaining, rate_limit_reset, results[] (external_id, title, thumbnail_url, preview_url, download_url, duration, width, height, aspect_ratio, author fields, source_url, attribution_text).
+**Response.** OpenAPI responses: `200` StockVideoSearchResponse; `422` HTTPValidationError. `200 StockVideoSearchResponse`: provider (`coverr`), query, page, per_page, total_results, rate_limit_remaining, rate_limit_reset, attribution_credit (`Videos by Coverr`), attribution_url, results[] (provider `coverr`, external_id, title, thumbnail_url, preview_url, download_url, duration, width, height, aspect_ratio, available_resolutions[], author_name `Coverr`, author_url, source_url, attribution_text `Videos by Coverr`, scene_label).
 
-**Errors.** `503` Pexels key missing or connection error; `504` Pexels timeout; `502` Pexels auth or upstream error; `429` Pexels rate limit or own limiter; `422` invalid query params; `401`.
+**Errors.** `503` Coverr key missing or connection error; `504` Coverr timeout; `502` Coverr authentication (401/403), upstream HTTP error, invalid payload, or connection-level failure; `429` Coverr rate limit or own limiter; `400` disallowed provider or Coverr rejecting parameters (400/422); `422` invalid query params; `401`.
 
-**Frontend mapping.** `VideoProducerStudio` **Search Footage**; sends query, orientation filter (default portrait), page, per_page=9; supports Previous/Next page buttons.
+**Frontend mapping.** `VideoProducerStudio` **Search Footage**; sends query, orientation (omitted when `all`, which is the default), page, per_page=9; it does not send a sort value (backend defaults to popular). Scene suggestion buttons run the query immediately; Previous/Next page buttons page through results.
 
-**Notes.** Prefix `/stock-videos/search` returns Pexels metadata; the backend does not proxy preview video bytes. The browser displays Pexels-hosted previews, and nginx CSP allows `images.pexels.com` and `*.pexels.com` media.
+**Notes.** Coverr search results are normalized metadata; the backend does not proxy preview bytes. The browser plays Coverr/CDN-hosted previews; nginx CSP allows `coverr.co`, `*.coverr.co`, `storage.googleapis.com`, and `storage.cloud.google.com` for images/media. The API key is sent in the `x-api-key` header, and connection errors do not expose request details.
 
 ### 9.15.3 API-63 — POST `/api/v1/stock-videos/extract-scenes`
 
-**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 30/min default).
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)).
 
 **Request schema:** `ExtractScenesRequest` (`application/json`).
 
@@ -1630,13 +1631,13 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 | `max_scenes` | `integer` | No | min 1.0; max 8.0; default `5` |
 | `use_ai` | `boolean` | No | default `true` |
 
-**Behavior and side effects.** Rate-limited (`media_stock`). If `script_text` is empty, loads the owned content item and composes hook/body/CTA; `404` if missing and `400` if neither has text. Splits lines/sentences. If `use_ai` is true and Gemini is configured, calls Gemini structured output for scene queries; any `GeminiServiceError` is swallowed and it falls back to local keyword extraction. Returns `extraction_source` as `gemini_llm` or `keyword_extractor`.
+**Behavior and side effects.** Rate-limited (`media_stock`). If `script_text` is empty, loads the owned content item and composes hook/body/CTA; `404` if missing and `400` if neither has text. Splits lines/sentences into up to `max_scenes` scene texts. If `use_ai` is true and Gemini is configured, calls Gemini structured output for 2–4 word Coverr search queries using the first 4,000 script characters; any `GeminiServiceError` is swallowed and it falls back to local keyword extraction. Keyword fallback strips bracketed cues, removes stopwords, and uses up to four terms (or `technology workspace laptop`). Returns `extraction_source` as `gemini_llm` or `keyword_extractor`.
 
 **Response.** OpenAPI responses: `200` ExtractScenesResponse; `422` HTTPValidationError. `200 ExtractScenesResponse`: scenes[] (scene_number, scene_text, search_query, mood_or_visual) and extraction_source.
 
 **Errors.** `404` content item not owned/missing; `400` empty script; `422` validation; `429` own limiter; `401`.
 
-**Frontend mapping.** `VideoProducerStudio` **Extract Scene Ideas**; sends script_text when present, otherwise content_item_id, max_scenes=5, use_ai=true; fills the search query with the first scene if the search box is empty.
+**Frontend mapping.** `VideoProducerStudio` **Suggest Scenes from Script**; sends script_text when present, otherwise content_item_id, max_scenes=5, use_ai=true; fills the search query with the first scene if the search box is empty.
 
 **Notes.** Gemini failure does not produce an error here; the response honestly reports the keyword fallback source. No LLM token usage is recorded for this direct Gemini call.
 
@@ -1650,9 +1651,9 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 **Request.** None.
 
-**Behavior and side effects.** Checks FFmpeg, always reports Edge TTS available, checks Pexels key presence, and lists supported dimensions and transitions.
+**Behavior and side effects.** Checks FFmpeg, always reports Edge TTS available, checks Coverr key presence, and lists supported dimensions and transitions.
 
-**Response.** OpenAPI responses: `200` Successful Response. `200 {ffmpeg_available, edge_tts_available: true, pexels_configured, max_stock_clip_mb, aspect_ratios: ["9:16","16:9","1:1"], transitions: ["crossfade","none"]}`.
+**Response.** OpenAPI responses: `200` Successful Response. `200 {ffmpeg_available, edge_tts_available: true, stock_video_provider: "coverr", coverr_configured, max_stock_clip_mb, attribution_credit: "Videos by Coverr", attribution_url, aspect_ratios: ["9:16","16:9","1:1"], transitions: ["crossfade","none"]}`.
 
 **Errors.** `401`.
 
@@ -1698,15 +1699,15 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 | `transition_style` | `string` | No | enum: `crossfade`, `none`; default `crossfade` |
 | `selected_clips` | `array<StockVideoClipItem>` | No | — |
 
-**Behavior and side effects.** Verifies owned content item and audio. Validates every selected clip `download_url` as HTTPS on a Pexels host (`allow_cdn_redirect=false`), adds default attribution text if empty, stores cleaned clips as JSON, builds a deduplicated attribution summary, and inserts a `draft` project at 0% progress.
+**Behavior and side effects.** Verifies owned content item and audio. For every selected clip, requires an enabled provider (`coverr`) and validates `download_url` as HTTPS on the provider's initial host allowlist (`coverr.co`, `cdn.coverr.co`, `storage.coverr.co`; no non-443 port, no embedded credentials, no CDN-only redirect hosts at save time), adds default attribution `Video by {author} on Coverr` if empty (Coverr search clips already carry `Videos by Coverr`), stores cleaned clips as JSON, builds a deduplicated attribution summary (`attribution (source URL)` joined by ` | `), and inserts a `draft` project at 0% progress.
 
 **Response.** OpenAPI responses: `201` VideoProjectResponse; `422` HTTPValidationError. `201 VideoProjectResponse` (id, links, title, script, aspect/transition, selected clips, draft status, progress, attribution, error, audio, timestamps).
 
 **Errors.** `404` referenced content/audio not owned or missing; `400` invalid clip URL host/scheme/port/credentials; `422` schema validation; `401`.
 
-**Frontend mapping.** `VideoProducerStudio` `persistProject()` creates a project automatically on first save/audio attach/clip selection if none is active.
+**Frontend mapping.** `VideoProducerStudio` `persistProject()` creates a project on the first **Create Project Draft** click, audio generation/selection, or **Generate Final Video** action. Selecting clips alone only auto-saves when a project is already active; opening a prefill from a Studio `contentId` does not create a row.
 
-**Notes.** No stock clip is downloaded at creation time. Clip download hosts are restricted initially to `pexels.com`.
+**Notes.** No stock clip is downloaded at creation time. Clip download hosts are restricted initially to `coverr.com`.
 
 ### 9.16.4 API-67 — GET `/api/v1/video-studio/projects/{project_id}`
 
@@ -1761,13 +1762,13 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 **Errors.** `404` project not owned/missing or referenced resource missing; `409` render in progress; `400` invalid clip URL; `422` validation; `401`.
 
-**Frontend mapping.** `VideoProducerStudio` `persistProject()` on project switch, audio ready, clip add/remove/reorder/replace, and before render; sends `clear_audio` based on whether audio is null.
+**Frontend mapping.** `VideoProducerStudio` `persistProject()` on project switch/save, audio ready, clip add/remove/reorder/replace when a project is active, and before render; sends `clear_audio` based on whether audio is null.
 
 **Notes.** Note the schema cannot set `content_item_id` or `audio_id` to null without `clear_audio` (for audio). `selected_clips` replaces the full ordered list.
 
 ### 9.16.6 API-69 — POST `/api/v1/video-studio/projects/{project_id}/render`
 
-**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_render`, 30/min default).
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_render`, 30/min default (RATE_LIMIT_AI_PER_MINUTE)).
 
 **Purpose.** Start background assembly of narration + stock clips into a final MP4.
 
@@ -1785,7 +1786,7 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 **Frontend mapping.** `VideoProducerStudio` **Generate Final Video**; first persists the project, then starts render and polls until completed or failed.
 
-**Notes.** The background task downloads each Pexels clip safely (HTTPS host allowlist with CDN redirect suffix allowlist up to 4 hops, DNS resolution checked against private/loopback/link-local/reserved IPs, content-type check, `MAX_STOCK_CLIP_MB` 80 MB cap), probes duration/resolution, plans a timeline that trims clips proportionally or loops them to match narration duration, uses crossfade or concat, scales/crops to selected aspect, encodes libx264/AAC with a 240-second timeout, stores the MP4 under `VIDEO_EXPORT_DIR`, and records `usage_records` (`video_assembly`, units 1). Failures mark the project `failed` with selections preserved. Tasks run in the backend process; a restart interrupts active renders, and there is no external job queue.
+**Notes.** The background task downloads each Coverr clip safely: initial hosts `coverr.co`, `cdn.coverr.co`, `storage.coverr.co`; redirect hops (up to four) allow those suffixes plus `storage.googleapis.com` and `storage.cloud.google.com`; every hop checks HTTPS/port/credentials and resolves DNS, rejecting private/loopback/link-local/multicast/reserved/unspecified IPs (a DNS failure returns a 502-coded stock error); content-type must be `video/*` or `application/octet-stream`; body/Content-Length is capped at `MAX_STOCK_CLIP_MB` (80 MB). After a successful download the provider sends a non-fatal Coverr download telemetry PATCH to `/videos/{external_id}/stats/downloads` (5 s timeout; errors ignored). Duplicate URLs are downloaded once per render. Each clip is probed with ffprobe and must contain a valid video stream; missing duration falls back to saved clip duration (or 5 s). The timeline plan trims clips proportionally (water-filling) when total footage covers narration, reduces or disables 0.5-second crossfades when segments are too short, or loops clips in order when footage is shorter. FFmpeg scales/crops every segment to the target aspect, sets 30 fps, uses xfade (fade) only when fade duration > 0 else concat, encodes libx264 veryfast CRF 22 + AAC 192k 44.1 kHz, and writes `project_{uuid}.mp4` via a temporary dot-file with a 240-second timeout. Progress callbacks mark downloading 15–<50%, rendering 60%, completed 100%; success records `usage_records` (`video_assembly`, units 1) and removes any older output file. Failures mark the project `failed` at 0% with selections preserved; a background download/validation failure message is stored in `error_message`. Tasks run in the backend process with per-project asyncio locks; a restart interrupts active renders, and there is no external job queue or cancel endpoint.
 
 ### 9.16.7 API-70 — GET `/api/v1/video-studio/projects/{project_id}/file`
 
@@ -1834,10 +1835,10 @@ This chapter documents all **71 API operations** exposed by the FastAPI applicat
 
 ## 9.17 API reference verification notes
 
-- **Count.** 71 operations match the live FastAPI route table and `facts.json` at commit `5ecfd74` (the earlier 53-route snapshot predated the audio, stock-video, and video-production commit). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.
+- **Count.** 71 operations match the live FastAPI route table and `facts.json` extracted from the current working tree (post-commit `1255401`, with Coverr backend/frontend changes; the earlier 53-route snapshot predated the audio, stock-video, and video-production work). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.
 - **Second-pass corrections.** Source re-check found that `POST /content/{id}/regenerate-section` falls back only when the Gemini key is missing (configured failures raise), that clip time clamping occurs in `VideoIntelligenceAgent` rather than the analyze route, that `GET /calendar` entries are filtered only by an upper bound in the UI, and that Axios uses the relative base `/api/v1` with Vite/nginx proxies. This chapter and the affected chapters/diagrams reflect the corrected behavior.
 - **Legacy naming.** `generation_source` still documents `groq_llm` as a default/comment, but active general text generation uses Gemini and writes `gemini_llm`, `offline_structural_preview`, or `manual`; demo seeds use `manual`.
 - **Unverified live behavior.** Real Gemini, Groq, Hindsight, and FFmpeg calls were not exercised during documentation because credentials, services, or binaries were absent. Request/response shapes are verified from code and the existing mocked tests, not from live external responses.
 
-- **Media-production additions (second pass).** 18 routes added by commit `5ecfd74` are documented: 7 audio narration routes, 3 stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Pexels live calls were not executed during documentation.
+- **Media-production additions (second pass).** 18 routes added by the media commits are documented: 7 audio narration routes, 3 Coverr stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Coverr live calls were not executed during documentation; tests mock them. Earlier docs referring to Pexels/Pixabay stock media are superseded by the current Coverr working tree.
 

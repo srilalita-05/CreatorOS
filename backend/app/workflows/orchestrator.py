@@ -9,9 +9,11 @@ from app.agents.base import AgentExecutionContext, BaseAgent
 from app.agents.brand_voice import BrandVoiceAgent
 from app.agents.content_strategy import ContentStrategyAgent
 from app.agents.creator_intelligence import CreatorIntelligenceAgent
+from app.agents.event_director import EventDirectorAgent
 from app.agents.performance_learning import PerformanceLearningAgent
 from app.agents.platform_adaptation import PlatformAdaptationAgent
 from app.agents.research_trend import ResearchTrendAgent
+from app.agents.scene_understanding import SceneUnderstandingAgent
 from app.agents.script_writer import ScriptWriterAgent
 from app.agents.video_intelligence import VideoIntelligenceAgent
 from app.memory.hindsight_service import hindsight_service
@@ -31,6 +33,8 @@ AGENT_REGISTRY: Dict[str, BaseAgent] = {
     "PlatformAdaptationAgent": PlatformAdaptationAgent(),
     "BrandVoiceAgent": BrandVoiceAgent(),
     "VideoIntelligenceAgent": VideoIntelligenceAgent(),
+    "SceneUnderstandingAgent": SceneUnderstandingAgent(),
+    "EventDirectorAgent": EventDirectorAgent(),
     "PerformanceLearningAgent": PerformanceLearningAgent(),
 }
 

@@ -36,5 +36,5 @@ async def health_check(db: Session = Depends(get_db)):
         "hindsight_message": hs_health.message,
         "ffmpeg_available": is_ffmpeg_available(),
         "edge_tts_available": True,
-        "pixabay_configured": bool(settings.PIXABAY_API_KEY.strip()),
+        "coverr_configured": bool(settings.COVERR_API_KEY.strip()),
     }

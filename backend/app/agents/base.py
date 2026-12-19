@@ -5,7 +5,12 @@ from typing import Any, Callable, Dict, List, Optional, Type, TypeVar
 
 from pydantic import BaseModel
 
-from app.llm.gemini_client import GeminiServiceError, GeminiUnavailableError, gemini_service
+from app.llm.gemini_client import (
+    GeminiCompletionResult,
+    GeminiServiceError,
+    GeminiUnavailableError,
+    gemini_service,
+)
 from app.memory.hindsight_service import RecalledMemoryItem
 from app.schemas.agent import AgentHandoff
 
@@ -51,16 +56,12 @@ class BaseAgent(ABC):
     async def execute(self, ctx: AgentExecutionContext) -> AgentHandoff:
         raise NotImplementedError
 
-    async def run_structured(
+    async def _run_with_fallback(
         self,
         ctx: AgentExecutionContext,
-        system_prompt: str,
-        user_prompt: str,
-        response_model: Type[T],
+        call_coro: Callable[[], Any],
         next_recommended_action: str,
         fallback_builder: Optional[Callable[[], T]] = None,
-        temperature: float = 0.4,
-        max_tokens: int = 2048,
     ) -> AgentHandoff:
         task_id = f"run_{ctx.run_id}_step_{ctx.step_order}"
         start = time.perf_counter()
@@ -69,13 +70,7 @@ class BaseAgent(ABC):
             if not gemini_service.is_configured:
                 raise GeminiUnavailableError()
 
-            res = await gemini_service.generate_structured(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                response_model=response_model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
+            res: GeminiCompletionResult[T] = await call_coro()
             return AgentHandoff(
                 agent_name=self.name,
                 task_id=task_id,
@@ -121,3 +116,51 @@ class BaseAgent(ABC):
                 error_message=exc.message,
                 error_status_code=exc.status_code,
             )
+
+    async def run_structured(
+        self,
+        ctx: AgentExecutionContext,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: Type[T],
+        next_recommended_action: str,
+        fallback_builder: Optional[Callable[[], T]] = None,
+        temperature: float = 0.4,
+        max_tokens: int = 2048,
+    ) -> AgentHandoff:
+        return await self._run_with_fallback(
+            ctx=ctx,
+            call_coro=lambda: gemini_service.generate_structured(
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_model=response_model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            ),
+            next_recommended_action=next_recommended_action,
+            fallback_builder=fallback_builder,
+        )
+
+    async def run_structured_multimodal(
+        self,
+        ctx: AgentExecutionContext,
+        system_prompt: str,
+        content_parts: List[Any],
+        response_model: Type[T],
+        next_recommended_action: str,
+        fallback_builder: Optional[Callable[[], T]] = None,
+        temperature: float = 0.3,
+        max_tokens: int = 3072,
+    ) -> AgentHandoff:
+        return await self._run_with_fallback(
+            ctx=ctx,
+            call_coro=lambda: gemini_service.generate_structured_multimodal(
+                system_prompt=system_prompt,
+                content_parts=content_parts,
+                response_model=response_model,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            ),
+            next_recommended_action=next_recommended_action,
+            fallback_builder=fallback_builder,
+        )

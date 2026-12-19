@@ -53,7 +53,7 @@ GROUPS = [
         "GET /api/v1/audio/voices", "POST /api/v1/audio/generate", "POST /api/v1/audio/{audio_id}/regenerate",
         "GET /api/v1/audio", "GET /api/v1/audio/{audio_id}", "GET /api/v1/audio/{audio_id}/file", "DELETE /api/v1/audio/{audio_id}",
     ]),
-    ("Stock Video Search (Pexels)", [
+    ("Stock Video Search (Coverr)", [
         "GET /api/v1/stock-videos/capabilities", "GET /api/v1/stock-videos/search", "POST /api/v1/stock-videos/extract-scenes",
     ]),
     ("AI Video Production", [
@@ -184,7 +184,8 @@ for gi, (gtitle, keys) in enumerate(ordered, start=1):
         m = META[k]
         a(f"### 9.{gi + 2}.{ei} API-{sec:02d} — {method} `{path}`\n")
         auth = "Public" if r["auth"] == "public" else "JWT required"
-        rl = "Rate-limited (bucket `" + BUCKETS[k] + "`, 30/min default)" if k in RATE_LIMITED else "Not rate-limited"
+        _bucket_limits = {"media_tts": "60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)", "media_stock": "60/min default (RATE_LIMIT_MEDIA_PER_MINUTE)", "media_render": "30/min default (RATE_LIMIT_AI_PER_MINUTE)"}
+        rl = "Rate-limited (bucket `" + BUCKETS[k] + "`, " + _bucket_limits.get(BUCKETS[k], "30/min default") + ")" if k in RATE_LIMITED else "Not rate-limited"
         a(f"**Auth:** {auth}. **Rate limit:** {rl}.\n")
         if r["body"]:
             a(f"**Request schema:** `{r['body']['schema']}` (`{r['body']['content_type']}`).\n")
@@ -216,12 +217,12 @@ for gi, (gtitle, keys) in enumerate(ordered, start=1):
             a(f"**Notes.** {m['notes']}\n")
 
 a("## 9.17 API reference verification notes\n")
-a("- **Count.** 71 operations match the live FastAPI route table and `facts.json` at commit `5ecfd74` (the earlier 53-route snapshot predated the audio, stock-video, and video-production commit). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.")
+a("- **Count.** 71 operations match the live FastAPI route table and `facts.json` extracted from the current working tree (post-commit `1255401`, with Coverr backend/frontend changes; the earlier 53-route snapshot predated the audio, stock-video, and video-production work). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.")
 a("- **Second-pass corrections.** Source re-check found that `POST /content/{id}/regenerate-section` falls back only when the Gemini key is missing (configured failures raise), that clip time clamping occurs in `VideoIntelligenceAgent` rather than the analyze route, that `GET /calendar` entries are filtered only by an upper bound in the UI, and that Axios uses the relative base `/api/v1` with Vite/nginx proxies. This chapter and the affected chapters/diagrams reflect the corrected behavior.")
 a("- **Legacy naming.** `generation_source` still documents `groq_llm` as a default/comment, but active general text generation uses Gemini and writes `gemini_llm`, `offline_structural_preview`, or `manual`; demo seeds use `manual`.")
 a("- **Unverified live behavior.** Real Gemini, Groq, Hindsight, and FFmpeg calls were not exercised during documentation because credentials, services, or binaries were absent. Request/response shapes are verified from code and the existing mocked tests, not from live external responses.\n")
 
-a("- **Media-production additions (second pass).** 18 routes added by commit `5ecfd74` are documented: 7 audio narration routes, 3 stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Pexels live calls were not executed during documentation.\n")
+a("- **Media-production additions (second pass).** 18 routes added by the media commits are documented: 7 audio narration routes, 3 Coverr stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Coverr live calls were not executed during documentation; tests mock them. Earlier docs referring to Pexels/Pixabay stock media are superseded by the current Coverr working tree.\n")
 out = BASE / "src" / "08_api_reference.md"
 out.write_text("\n".join(lines) + "\n", encoding="utf-8")
 print(f"Wrote {out}: {sec} endpoints, {len(lines)} lines")

@@ -186,7 +186,7 @@ def get_dashboard_overview(
         hindsight_connected=hindsight_connected,
         ffmpeg_available=is_ffmpeg_available(),
         edge_tts_available=True,
-        pixabay_configured=bool(settings.PIXABAY_API_KEY.strip()),
+        coverr_configured=bool(settings.COVERR_API_KEY.strip()),
     )
 
     return DashboardOverviewResponse(

@@ -4,6 +4,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
   Film,
@@ -87,6 +89,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
 
   // Rendering & final output player
   const [startingRender, setStartingRender] = useState(false)
+  const [creditsOpen, setCreditsOpen] = useState(false)
   const [finalVideoUrl, setFinalVideoUrl] = useState<string | null>(null)
   const [loadingFinalPlayer, setLoadingFinalPlayer] = useState(false)
   const finalUrlRef = useRef<string | null>(null)
@@ -448,6 +451,57 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
     [selectedClips]
   )
 
+  const videoCredits = useMemo(() => {
+    if (!activeProject) return []
+    const defaultUrl =
+      caps?.attribution_url ||
+      'https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api'
+    const seen = new Set<string>()
+    const items: Array<{
+      key: string
+      label: string
+      title: string
+      attribution: string
+      href: string
+    }> = []
+
+    for (const clip of activeProject.selected_clips || []) {
+      const dedupeKey = `${clip.provider}:${clip.external_id || clip.source_url}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+
+      const providerName = clip.provider
+        ? `${clip.provider.charAt(0).toUpperCase()}${clip.provider.slice(1)}`
+        : 'Coverr'
+      const rawUrl = (clip.source_url || clip.author_url || defaultUrl).trim()
+      const safeHref =
+        rawUrl.startsWith('https://') || rawUrl.startsWith('http://') ? rawUrl : defaultUrl
+      items.push({
+        key: dedupeKey,
+        label: `${providerName} Video ${items.length + 1}`,
+        title: clip.title || '',
+        attribution: clip.attribution_text || 'Videos by Coverr',
+        href: safeHref,
+      })
+    }
+
+    if (items.length === 0 && activeProject.attribution_summary) {
+      const urls = activeProject.attribution_summary.match(/https?:\/\/[^\s)]+/g) || []
+      const uniqUrls = Array.from(new Set(urls))
+      uniqUrls.forEach((url, idx) => {
+        items.push({
+          key: `summary-${idx}`,
+          label: `Coverr Video ${idx + 1}`,
+          title: '',
+          attribution: caps?.attribution_credit || 'Videos by Coverr',
+          href: url,
+        })
+      })
+    }
+
+    return items
+  }, [activeProject, caps?.attribution_credit, caps?.attribution_url])
+
   const isRendering =
     activeProject?.status === 'queued' ||
     activeProject?.status === 'downloading_clips' ||
@@ -464,9 +518,9 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            Stock Video (Pixabay):{' '}
-            <strong className={caps.pixabay_configured ? 'text-emerald-300' : 'text-amber-300'}>
-              {caps.pixabay_configured ? 'Connected' : 'API key required (PIXABAY_API_KEY)'}
+            Stock Video (Coverr):{' '}
+            <strong className={caps.coverr_configured ? 'text-emerald-300' : 'text-amber-300'}>
+              {caps.coverr_configured ? 'Connected' : 'API key required (COVERR_API_KEY)'}
             </strong>
           </span>
           <span aria-hidden="true">·</span>
@@ -485,7 +539,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           <div>
             <h2 className="text-base font-bold text-white">Video Production Project</h2>
             <p className="text-xs text-slate-400">
-              Combine your script narration with Pixabay stock clips into a synchronized final MP4.
+              Combine your script narration with Coverr stock clips into a synchronized final MP4.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -615,16 +669,27 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
         />
       </section>
 
-      {/* Step 3: Stock Footage Search (Pixabay) */}
+      {/* Step 3: Stock Footage Search (Coverr) */}
       <section className="glass-panel space-y-4 rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-semibold text-white">
               <Film className="h-4 w-4 text-blue-400" aria-hidden="true" />
-              Stock Footage Search (Pixabay)
+              Stock Footage Search (Coverr)
             </h3>
             <p className="text-xs text-slate-400">
-              Search by keywords or extract visual scene queries from your script.
+              Search by keywords or extract visual scene queries from your script.{' '}
+              <a
+                href={
+                  caps?.attribution_url ||
+                  'https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-indigo-300 hover:underline"
+              >
+                {caps?.attribution_credit || 'Videos by Coverr'}
+              </a>
             </p>
           </div>
           <button
@@ -676,7 +741,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Pixabay stock video (e.g. college student laptop, coding workspace)…"
+              placeholder="Search Coverr stock video (e.g. college student laptop, coding workspace)…"
               aria-label="Stock video search query"
               className="w-full rounded-xl border border-slate-700 bg-slate-950/75 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-500"
             />
@@ -766,6 +831,18 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
                         </div>
+                        {clip.available_resolutions && clip.available_resolutions.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {clip.available_resolutions.map((resLabel) => (
+                              <span
+                                key={resLabel}
+                                className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] text-slate-300 tabular-nums"
+                              >
+                                {resLabel}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -815,7 +892,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
             {totalResults > 9 && (
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span className="tabular-nums">
-                  Page {searchPage} · {totalResults.toLocaleString()} results on Pixabay
+                  Page {searchPage} · {totalResults.toLocaleString()} results on Coverr
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -840,8 +917,8 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">
-            {caps && !caps.pixabay_configured
-              ? 'Add PIXABAY_API_KEY in .env on the backend to search and preview live Pixabay stock videos.'
+            {caps && !caps.coverr_configured
+              ? 'Add COVERR_API_KEY in .env on the backend to search and preview live Coverr stock videos.'
               : 'Search keywords above or click “Suggest Scenes from Script” to find stock video footage.'}
           </div>
         )}
@@ -1016,12 +1093,95 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
               />
             ) : null}
 
-            {activeProject.attribution_summary && (
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-[11px] text-slate-300">
-                <strong className="text-indigo-300">Preserved Stock Attributions:</strong>{' '}
-                {activeProject.attribution_summary}
+            <div className="rounded-xl border border-slate-800/90 bg-slate-900/70 text-[11px] text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <button
+                  type="button"
+                  aria-expanded={creditsOpen}
+                  aria-controls="final-video-credits-list"
+                  onClick={() => setCreditsOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 font-semibold text-indigo-200 transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-400"
+                >
+                  <span>Video Credits</span>
+                  {videoCredits.length > 0 && (
+                    <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300 tabular-nums">
+                      {videoCredits.length} {videoCredits.length === 1 ? 'source' : 'sources'}
+                    </span>
+                  )}
+                  {creditsOpen ? (
+                    <ChevronUp className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  )}
+                </button>
+                <a
+                  href={
+                    caps?.attribution_url ||
+                    'https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api'
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-indigo-300 hover:underline"
+                >
+                  {caps?.attribution_credit || 'Videos by Coverr'}
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
               </div>
-            )}
+
+              {creditsOpen && (
+                <div
+                  id="final-video-credits-list"
+                  className="border-t border-slate-800/80 px-3.5 py-2.5"
+                >
+                  {videoCredits.length === 0 ? (
+                    <p className="text-slate-400">
+                      Licensed stock footage provided by{' '}
+                      <a
+                        href={
+                          caps?.attribution_url ||
+                          'https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api'
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-300 hover:underline"
+                      >
+                        {caps?.attribution_credit || 'Videos by Coverr'}
+                      </a>
+                      .
+                    </p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {videoCredits.map((credit) => (
+                        <li
+                          key={credit.key}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950/60 px-2.5 py-1.5"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <a
+                              href={credit.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex shrink-0 items-center gap-1 font-semibold text-indigo-300 hover:underline"
+                            >
+                              {credit.label}
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                            {credit.title && (
+                              <span className="truncate text-slate-400" title={credit.title}>
+                                · {credit.title}
+                              </span>
+                            )}
+                          </div>
+                          <span className="shrink-0 text-[10px] text-slate-400">
+                            {credit.attribution}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>
@@ -1040,6 +1200,9 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
                 <h4 className="text-sm font-bold text-white">{previewClip.title}</h4>
                 <p className="text-xs text-slate-400">
                   {previewClip.attribution_text} · {previewClip.duration}s · {previewClip.width}×{previewClip.height}
+                  {previewClip.available_resolutions && previewClip.available_resolutions.length > 0
+                    ? ` (${previewClip.available_resolutions.join(', ')})`
+                    : ''}
                 </p>
               </div>
               <button
@@ -1064,7 +1227,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-indigo-300 hover:underline"
               >
-                View original on Pixabay
+                View original on Coverr
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <button

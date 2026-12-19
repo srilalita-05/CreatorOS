@@ -20,6 +20,9 @@ def db_session(tmp_path: Path, monkeypatch) -> Generator[Session, None, None]:
     monkeypatch.setattr(settings, "CLIP_EXPORT_DIR", str(tmp_path / "clips"))
     monkeypatch.setattr(settings, "AUDIO_EXPORT_DIR", str(tmp_path / "audio"))
     monkeypatch.setattr(settings, "VIDEO_EXPORT_DIR", str(tmp_path / "assembled"))
+    monkeypatch.setattr(settings, "EVENT_MEDIA_DIR", str(tmp_path / "event_media"))
+    monkeypatch.setattr(settings, "KEYFRAME_DIR", str(tmp_path / "keyframes"))
+    monkeypatch.setattr(settings, "EVENT_VIDEO_EXPORT_DIR", str(tmp_path / "event_reels"))
     db_path = tmp_path / "test_creatoros.db"
     engine = create_engine(
         f"sqlite:///{db_path.as_posix()}",

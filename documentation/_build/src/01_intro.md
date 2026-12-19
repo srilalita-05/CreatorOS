@@ -11,8 +11,8 @@ The project tagline is: **"Your AI creator partner that learns and grows with yo
 CreatorOS AI is made of three main parts:
 
 1. **A React single-page application (SPA)** that runs in the browser. It provides the sign-in screen, onboarding wizard, dashboard, content studio, memory inspector, agent control center, video studio, content library, calendar, and analytics pages.
-2. **A FastAPI backend** that exposes 53 REST endpoints under `/api/v1`. It validates requests, checks the logged-in user, applies ownership rules, runs business logic, calls external AI and memory services, and reads or writes the relational database.
-3. **Supporting services and storage:** PostgreSQL or SQLite for permanent application data, Hindsight for persistent creator memories, Google Gemini for structured AI generation, optional Groq Whisper for video/audio transcription, and FFmpeg for audio extraction and clip trimming.
+2. **A FastAPI backend** that exposes 71 REST endpoints under `/api/v1`. It validates requests, checks the logged-in user, applies ownership rules, runs business logic, calls external AI and memory services, and reads or writes the relational database.
+3. **Supporting services and storage:** PostgreSQL or SQLite for permanent application data, Hindsight for persistent creator memories, Google Gemini for structured AI generation, optional Groq Whisper for video/audio transcription, Microsoft Edge TTS for neural narration, Coverr for licensed stock-video search and clips, and FFmpeg for audio extraction, clip trimming, and final video assembly.
 
 The key idea is **continuity**. A generic chat assistant starts every conversation with no knowledge of the creator. CreatorOS instead performs a memory cycle:
 
@@ -36,6 +36,7 @@ Independent content creators usually work across several platforms and tools. Th
 - **Platform mismatch:** copy-pasting the same caption to YouTube, Instagram, LinkedIn, and X produces poor results because each platform has a different format, length, and reader expectation.
 - **Scattered content assets:** ideas, drafts, versions, schedules, feedback, and analytics live in different places, or not in any system at all.
 - **Long-form video repurposing is slow:** finding short, high-value clip moments in a long video requires reading or listening to the whole transcript and choosing accurate timestamps.
+- **Turning a script into a finished narrated video is multi-tool work:** recording voiceover, finding licensed footage, trimming clips to the script length, and exporting a correctly sized vertical or horizontal video usually requires several separate tools.
 - **Dishonest AI demos:** some tools claim that content was published, that analytics are live, or that memory is stored when no such integration exists. This destroys trust.
 
 CreatorOS addresses these problems with persistent per-user memory, an explicit multi-agent workflow, versioned content records, transcript-grounded video clips, and deliberate honesty rules. When an external service or external publication channel is not available, the system says so instead of pretending.
@@ -63,8 +64,9 @@ The project's objectives, as supported by the current implementation, are:
 4. **Learn from feedback.** Store ratings, verdicts, and corrective directives, convert them into lessons, and recall them in later generations.
 5. **Repurpose long-form video safely.** Base clip timestamps only on real transcript segments, let the creator edit boundaries, and export a real MP4 clip with FFmpeg when a source file and FFmpeg are available.
 6. **Manage the content lifecycle.** Provide drafts, approval, version history, search and filters, duplicate warnings, reuse suggestions, internal scheduling, and labelled analytics.
-7. **Make memory transparent and governable.** Let the creator inspect stored memories, perform retain/recall/reflect operations, invalidate inaccurate memories, clear the memory bank, and see a before/after demonstration of adaptation.
-8. **Be honest about capabilities.** Distinguish internal scheduling from external publication, label sample analytics, report Hindsight/Gemini/Groq/FFmpeg status truthfully, and avoid inventing timestamps or metrics.
+7. **Turn scripts into narrated stock-footage videos.** Generate MP3 voiceover with Edge TTS, suggest scene queries, search Coverr for clips, and assemble a finished MP4 with background FFmpeg rendering and preserved attribution.
+8. **Make memory transparent and governable.** Let the creator inspect stored memories, perform retain/recall/reflect operations, invalidate inaccurate memories, clear the memory bank, and see a before/after demonstration of adaptation.
+9. **Be honest about capabilities.** Distinguish internal scheduling from external publication, label sample analytics, report Hindsight/Gemini/Groq/FFmpeg status truthfully, and avoid inventing timestamps or metrics.
 
 ## 1.6 Target users
 
@@ -73,6 +75,7 @@ The project's objectives, as supported by the current implementation, are:
 | **Solo content creator** | Faster idea generation, scripts, and platform adaptations that match their voice | Onboarding profile, Studio generation, feedback loop, Library and Calendar |
 | **Bilingual or regional creator** | Content in a specific language mix, such as Telugu-English or Hinglish, with local examples | Preferred language and tone fields, memory directives, language override in Studio |
 | **Video creator or podcaster** | Turn long recordings into short clips without manually scanning the whole transcript | Video upload, Whisper transcription or transcript import, transcript-grounded clips, FFmpeg export |
+| **Faceless or stock-footage creator** | Produce narrated videos with licensed visual footage without filming | Edge TTS narration, scene extraction, Coverr search, AI Video Producer background assembly |
 | **Student or early-career creator** | Practical templates and examples without heavy jargon | Niche/audience fields, demo workspace built around a student AI creator |
 | **Content team member or editor** | Review drafts, history, and brand consistency | Content Library versions, Brand Voice agent output, Agent traces |
 | **Evaluator or judge** | Understand and test the memory claim quickly with realistic sample data | One-click demo account, seeded workspace, Before/After memory proof, reset control |
@@ -109,6 +112,9 @@ There is **no admin role**, no team/organisation hierarchy, and no billing admin
 | Timestamped transcript import | Implemented | Creates a transcript-ready video record without FFmpeg or a media file |
 | Clip discovery and timeline editing | Implemented | Transcript-grounded clips with clamped timestamps, editable bounds, recomputed excerpt |
 | Clip export and download | Implemented; needs FFmpeg and source file | Real MP4 trim via FFmpeg; download is gated on a ready exported file |
+| Edge TTS audio narration | Implemented; needs outbound network | Select voice/rate, generate, regenerate, preview, and download MP3; linked to a content item and usable in video projects |
+| Stock video search and scene extraction | Implemented; search needs `COVERR_API_KEY` | Gemini or keyword scene queries; Coverr clip search with attribution; browser displays Coverr previews |
+| AI Video Producer and final MP4 assembly | Implemented; needs FFmpeg, audio, Coverr clips | Project drafts, selected clips, background render with progress, preview/download, preserved attribution |
 | Growth analytics | Implemented | Real vs. sample data labeling, totals, platform distribution, trends, manual real-metric logging |
 | Performance Learning Agent | Implemented | Synthesizes feedback and analytics into lessons and a revised strategy |
 | Demo workspace | Implemented | Seeded creator with content, feedback, schedule, sample analytics, transcript, clips, and run; own-account reset |
@@ -139,12 +145,13 @@ There is **no admin role**, no team/organisation hierarchy, and no billing admin
 | Primary AI | **`google-genai`** SDK → Google Gemini API, default `gemini-3.1-flash-lite` | Produces all structured agent outputs and section regenerations; model ID is configurable and can be validated against `models.list()` |
 | Optional audio AI | **`groq`** SDK → Groq Whisper `whisper-large-v3-turbo` | Transcribes extracted audio (or uploaded audio) into timestamped segments; not used for agent text generation in current code |
 | Persistent memory | **`hindsight-client`** → Hindsight server | Stores, recalls, reflects on, lists, edits, and clears creator memories in per-user banks |
-| Direct HTTP helper | **httpx** | Listed in requirements; no runtime route directly uses it in current application code |
-| Video processing | **FFmpeg / ffprobe** subprocesses | Reads duration, extracts MP3 audio, trims clips to MP4; installed in the backend Docker image, optional on a local host |
+| Edge TTS client | **`edge-tts`** SDK → Microsoft Edge online speech service | Lists neural voices, synthesizes narration MP3s with rate/pitch control and boundary timing; no API key |
+| Coverr stock video | Coverr Stock Videos API via **`httpx`** (`x-api-key` header), Coverr/CDN-hosted previews in browser | Searches stock clips, normalizes resolution metadata, streams safe downloads with SSRF/host/size checks, sends non-fatal download telemetry, and records `Videos by Coverr` attribution. `httpx` is used only for this integration, not for Gemini, Groq, or Hindsight |
+| Video processing | **FFmpeg / ffprobe** subprocesses | Reads duration, extracts MP3 audio, trims clips to MP4, and assembles narration plus stock clips into a final MP4; installed in the backend Docker image, optional on a local host |
 | Frontend production server | **nginx 1.27 Alpine** | Serves built static files, falls back to `index.html`, proxies `/api/` to `backend:8000`, sets security headers and a 100 MB upload body limit |
 | Containers | **Docker Compose** | Runs postgres, hindsight, backend, and frontend on a shared network with named volumes |
-| Backend tests | **pytest**, **pytest-asyncio**, FastAPI `TestClient` | Runs 20 tests with isolated SQLite databases and mocked external SDKs |
-| Frontend tests | **Vitest**, **React Testing Library**, **jsdom** | Runs 4 tests for the auth page, memory badge, and agent pipeline graph |
+| Backend tests | **pytest**, **pytest-asyncio**, FastAPI `TestClient` | Runs 29 tests with isolated SQLite databases and mocked external SDKs |
+| Frontend tests | **Vitest**, **React Testing Library**, **jsdom** | Runs 7 tests across 3 files (CreatorOSPages, Phase1, VideoProducer): auth/session page, memory badge/pages, agent pipeline graph, and Video Producer workspace |
 | Evaluation script | Python script using Gemini and Hindsight directly | Compares stateless generation with the memory-enabled workflow on three tasks; exits with a skipped status when Gemini is not configured |
 
 > **No library should be treated as proof of a feature.** For example, `httpx` is installed but is not the transport used by the Gemini or Hindsight SDKs; React Router exists, but there is no server-side route guard beyond the client `ProtectedRoute`; Alembic exists, but `Base.metadata.create_all()` also runs at startup. Each behavior is described from its actual implementation in later chapters.
@@ -155,7 +162,7 @@ To prevent wrong assumptions, note these boundaries of the current implementatio
 
 - It is **not** a social media scheduler that publishes to real platforms. Calendar entries are internal plans only.
 - It is **not** a live social analytics connector. Metrics are either manually entered by the creator or seeded demo samples.
-- It is **not** a general autonomous agent with tool execution. The agents only generate structured text/JSON; they do not run external tools or take actions on the user's behalf.
+- It is **not** a general autonomous agent with tool execution. The Gemini agents only generate structured text/JSON; they do not run external tools or take actions on the user's behalf. Separate backend services (not agents) call Edge TTS, Coverr, and FFmpeg when the creator explicitly requests narration, stock search, or video render.
 - It is **not** a billing system. Subscription plans exist in the database and are displayed, but no payment flow or usage enforcement exists.
 - It is **not** an admin console. There is no admin role, user management screen, or moderation interface.
 - It is **not** a real-time streaming interface. All AI calls are request/response and the frontend waits for the full response.
@@ -177,6 +184,7 @@ FastAPI (port 8000)
         │                         │                         │
         ▼                         ▼                         ▼
   PostgreSQL/SQLite       Hindsight server        Gemini API / Groq Whisper / FFmpeg
+                          Edge TTS / Coverr API (media production)
 ```
 
 ## 2.2 Why this combination fits the problem
@@ -196,7 +204,7 @@ The dependency versions below come from the repository manifests. Ranges such as
 | Component | Declared version / range | Notes |
 |---|---|---|
 | Python (Docker) | `python:3.11-slim` | The README asks for Python 3.11+; the local machine's virtual environment reported Python 3.14.4 during this task |
-| Backend dependencies | `fastapi>=0.115.0`, `sqlalchemy>=2.0.35`, `alembic>=1.13.0`, `pydantic>=2.9.0`, `google-genai>=1.0.0`, `groq>=0.11.0`, `hindsight-client>=1.0.0` | Installed versions on this machine are whatever the local virtual environment resolved; no lock file is present for pip |
+| Backend dependencies | `fastapi>=0.115.0`, `sqlalchemy>=2.0.35`, `alembic>=1.13.0`, `pydantic>=2.9.0`, `google-genai>=1.0.0`, `groq>=0.11.0`, `hindsight-client>=1.0.0`, `httpx>=0.27.0`, `edge-tts>=7.0.0` | Installed versions on this machine are whatever the local virtual environment resolved; no lock file is present for pip |
 | Node (Docker frontend build) | `node:22-alpine` | Local machine used Node 24.15.0 / npm 11.12.1 |
 | Frontend libraries | React `^19.3.1`, Vite `^8.4.3`, TypeScript `~7.0.2`, Tailwind `^4.3.5`, React Router `^7.18.8`, Axios `^1.22.0`, Recharts `^3.11.3`, Vitest `^5.1.2` | `package-lock.json` is present, so `npm ci` is repeatable in Docker; local `npm install` was used per README |
 | Database image | `pgvector/pgvector:pg18` | Hindsight stores its own data in a separate `hindsight` schema in the same Postgres instance |

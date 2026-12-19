@@ -26,6 +26,8 @@ from app.schemas.media_production import (
 )
 from app.services.dashboard_service import is_ffmpeg_available
 from app.services.stock_video_service import (
+    COVERR_ATTRIBUTION_CREDIT,
+    COVERR_ATTRIBUTION_URL,
     StockVideoError,
     stock_video_service,
     validate_external_video_url,
@@ -269,7 +271,9 @@ def video_studio_capabilities(_current_user: User = Depends(get_current_user)):
         "ffmpeg_available": is_ffmpeg_available(),
         "edge_tts_available": True,
         "stock_video_provider": stock_video_service.default_provider_name,
-        "pixabay_configured": stock_video_service.is_configured,
+        "coverr_configured": stock_video_service.is_configured,
+        "attribution_credit": COVERR_ATTRIBUTION_CREDIT,
+        "attribution_url": COVERR_ATTRIBUTION_URL,
         "max_stock_clip_mb": settings.MAX_STOCK_CLIP_MB,
         "aspect_ratios": ["9:16", "16:9", "1:1"],
         "transitions": ["crossfade", "none"],

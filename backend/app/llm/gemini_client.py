@@ -2,6 +2,7 @@ import asyncio
 from dataclasses import dataclass
 import json
 import logging
+from pathlib import Path
 import re
 import time
 from typing import Any, Dict, Generic, List, Optional, Tuple, Type, TypeVar
@@ -216,6 +217,65 @@ class GeminiService:
         max_tokens: int = 2048,
         model_override: Optional[str] = None,
     ) -> GeminiCompletionResult[T]:
+        return await self._execute_generate_content(
+            system_prompt=system_prompt,
+            contents=user_prompt,
+            response_model=response_model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            model_override=model_override,
+        )
+
+    async def generate_structured_multimodal(
+        self,
+        system_prompt: str,
+        content_parts: List[Any],
+        response_model: Type[T],
+        temperature: float = 0.3,
+        max_tokens: int = 3072,
+        model_override: Optional[str] = None,
+    ) -> GeminiCompletionResult[T]:
+        """
+        Execute structured JSON generation over mixed text prompts, keyframe image Paths,
+        or google.genai.types.Part objects using Gemini native multimodal understanding.
+        """
+        prepared: List[Any] = []
+        for item in content_parts:
+            if isinstance(item, Path):
+                if item.exists() and item.is_file():
+                    suffix = item.suffix.lower()
+                    mime = "image/png" if suffix == ".png" else "image/jpeg"
+                    prepared.append(
+                        genai_types.Part.from_bytes(
+                            data=item.read_bytes(),
+                            mime_type=mime,
+                        )
+                    )
+            else:
+                prepared.append(item)
+
+        if not prepared:
+            raise GeminiMalformedOutputError("No valid text or media parts supplied for multimodal call.")
+
+        return await self._execute_generate_content(
+            system_prompt=system_prompt,
+            contents=prepared,
+            response_model=response_model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            model_override=model_override,
+        )
+
+    async def _execute_generate_content(
+        self,
+        *,
+        system_prompt: str,
+        contents: Any,
+        response_model: Type[T],
+        temperature: float = 0.4,
+        max_tokens: int = 2048,
+        model_override: Optional[str] = None,
+    ) -> GeminiCompletionResult[T]:
         client = self._build_client()
         model_name = _normalize_model_name(model_override or settings.GEMINI_MODEL)
         schema_json = json.dumps(response_model.model_json_schema(), indent=2)
@@ -244,7 +304,7 @@ class GeminiService:
                     response = await asyncio.wait_for(
                         client.aio.models.generate_content(
                             model=model_name,
-                            contents=user_prompt,
+                            contents=contents,
                             config=config,
                         ),
                         timeout=settings.GEMINI_TIMEOUT_SECONDS,

@@ -15,9 +15,14 @@ from app.schemas.media_production import (
     ExtractScenesResponse,
     StockVideoSearchResponse,
 )
-from app.services.stock_video_service import StockVideoError, stock_video_service
+from app.services.stock_video_service import (
+    COVERR_ATTRIBUTION_CREDIT,
+    COVERR_ATTRIBUTION_URL,
+    StockVideoError,
+    stock_video_service,
+)
 
-router = APIRouter(prefix="/stock-videos", tags=["Stock Video Search (Pixabay)"])
+router = APIRouter(prefix="/stock-videos", tags=["Stock Video Search (Coverr)"])
 
 _media_limit = rate_limit_dependency("media_stock", lambda: settings.RATE_LIMIT_MEDIA_PER_MINUTE)
 
@@ -29,6 +34,8 @@ def stock_video_capabilities(_current_user: User = Depends(get_current_user)):
         "configured": stock_video_service.is_configured,
         "max_clip_mb": settings.MAX_STOCK_CLIP_MB,
         "attribution_required": True,
+        "attribution_credit": COVERR_ATTRIBUTION_CREDIT,
+        "attribution_url": COVERR_ATTRIBUTION_URL,
     }
 
 
@@ -36,7 +43,7 @@ def stock_video_capabilities(_current_user: User = Depends(get_current_user)):
 async def search_stock_videos(
     query: str = Query(..., min_length=1, max_length=200),
     orientation: Optional[str] = Query(default=None),
-    video_type: Optional[str] = Query(default=None),
+    sort: Optional[str] = Query(default=None),
     page: int = Query(default=1, ge=1, le=50),
     per_page: int = Query(default=12, ge=1, le=30),
     min_duration: Optional[int] = Query(default=None, ge=1),
@@ -48,7 +55,7 @@ async def search_stock_videos(
         return await stock_video_service.search_videos(
             query=query,
             orientation=orientation,
-            video_type=video_type,
+            sort=sort,
             page=page,
             per_page=per_page,
             min_duration=min_duration,

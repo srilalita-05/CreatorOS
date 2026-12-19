@@ -15,8 +15,8 @@ flowchart TD
     UI -->|"POST /stock-videos/extract-scenes"| SCENES["Scene queries<br/>Gemini if key and configured,<br/>otherwise keyword fallback"]
     SCENES --> UI
     UI -->|"GET /stock-videos/search (query, orientation, page)"| STOCK_API["stock video routes (3)"]
-    STOCK_API -->|"PEXELS_API_KEY required"| PEXELS["Pexels Video API"]
-    PEXELS --> RESULTS["Clip metadata, HD download URL,<br/>author attribution, rate-limit headers"]
+    STOCK_API -->|"COVERR_API_KEY required"| COVERR["Coverr Video API"]
+    COVERR --> RESULTS["Clip metadata, HD download URL,<br/>author attribution, rate-limit headers"]
     RESULTS --> UI
     RESULTS -->|"select up to 15 clips, reorder/replace/remove"| UI
     UI -->|"POST or PATCH project<br/>(audio_id, selected_clips_json, aspect, transition)"| P_API
@@ -29,8 +29,8 @@ flowchart TD
     UI -->|"POST /projects/{id}/render -> 202 queued<br/>(bucket media_render, 30/min)"| RENDER_API["Render endpoint checks:<br/>owned project, FFmpeg, ready audio, >=1 clip"]
     RENDER_API --> TASK["In-process asyncio task<br/>per-project lock (lost on restart)"]
     RENDER_API --> PROJ_DB
-    TASK -->|"safe download: HTTPS Pexels host allowlist,<br/>DNS private-IP block, <=4 redirects, video MIME, 80 MB cap"| CLIPS["Temporary clip files"]
-    PEXELS -->|"HD MP4 URLs"| CLIPS
+    TASK -->|"safe download: HTTPS Coverr host allowlist,<br/>DNS private-IP block, <=4 redirects, video MIME, 80 MB cap"| CLIPS["Temporary clip files"]
+    COVERR -->|"HD MP4 URLs"| CLIPS
     CLIPS --> PROBE["ffprobe duration and resolution"]
     MP3 --> PLAN["Timeline plan:<br/>trim or loop clips to narration duration,<br/>crossfade (0.5s) or concat"]
     PROBE --> PLAN

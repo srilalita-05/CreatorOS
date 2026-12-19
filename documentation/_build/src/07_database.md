@@ -31,7 +31,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 | Video, audio narration, and assembled-video pipeline | `video_transcripts` | Stores one transcript per video session: language, full text, timestamped JSON segments, and transcription source (Groq Whisper or user-provided). | Per user and per video. |
 | Video, audio narration, and assembled-video pipeline | `video_clips` | Stores suggested repurposing clips: title, start/end times, transcript excerpt, selection reason, hook, caption, target platform, export status, and exported file path. | Per user and per video. |
 | Video, audio narration, and assembled-video pipeline | `generated_audio` | Stores Edge TTS narration records created from Studio scripts or free text: title, source text, voice, language, rate, pitch, output file path, size, duration, status, and error message. | Per user; optionally linked to a `content_items` row. |
-| Video, audio narration, and assembled-video pipeline | `video_projects` | Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata. | Per user; optionally linked to a content item and narration audio row. |
+| Video, audio narration, and assembled-video pipeline | `video_projects` | Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Coverr clip metadata, render progress, attribution summary, and final assembled MP4 metadata. | Per user; optionally linked to a content item and narration audio row. |
 | Agents, analytics, usage, and memory audit | `agent_runs` | One row per orchestrator execution, including manual Control Center runs and runs launched by content, idea, video, and analytics routes. | Per user. |
 | Agents, analytics, usage, and memory audit | `agent_messages` | Ordered per-agent trace for each run: step order, agent, task ID, status, input/output summaries, structured output, evidence/memory references, validation warnings, recommended next action, model used, tokens, duration, and error. | Per user and per agent run. |
 | Agents, analytics, usage, and memory audit | `analytics_records` | Manually logged or demo-seeded performance metrics per platform and format: views, likes, comments, shares, saves, watch time, CTR, recorded date, sample flag, and notes. | Per user; optionally linked to a content item. |
@@ -107,7 +107,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 **Indexes.** `ix_revoked_tokens_jti` on (jti) UNIQUE; `ix_revoked_tokens_id` on (id).
 
-**Notes.** Added by Alembic migration `9c1f2a7b3d4e` (revision after the initial schema). It is the 19th mapped table; older documentation that says 18 models does not count it.
+**Notes.** Added by Alembic migration `9c1f2a7b3d4e` (revision after the initial schema). The live metadata now has 21 mapped tables after `b4d2e8a1c7f0` added `generated_audio` and `video_projects`; older documentation that says 18 models does not count these later tables.
 
 #### 8.3.3 `subscription_plans`
 
@@ -414,7 +414,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `external_post_id` — Reserved for external post IDs; stays empty because publishing is not implemented.
 - `is_demo` — Marks demo-seeded internal entries; entries created through the API are explicitly marked false.
 
-**Indexes.** `ix_content_schedules_content_item_id` on (content_item_id); `ix_content_schedules_id` on (id); `ix_content_schedules_scheduled_for` on (scheduled_for); `ix_content_schedules_user_id` on (user_id).
+**Indexes.** `ix_content_schedules_scheduled_for` on (scheduled_for); `ix_content_schedules_id` on (id); `ix_content_schedules_content_item_id` on (content_item_id); `ix_content_schedules_user_id` on (user_id).
 
 **Notes.** No scheduled job processes calendar entries. They are purely planning records.
 
@@ -552,7 +552,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `content_item_id` — Optional FK to `content_items.id` (`SET NULL`). Set when narration is generated from a saved content item; direct text narration leaves it null.
 - `source_text` — Full narration script sent to Edge TTS; capped by `EDGE_TTS_MAX_CHARS` (15,000).
 - `voice` — Selected Edge TTS short name (for example `en-US-AriaNeural`).
-- `language` — Human-readable language label derived from the selected voice metadata (for example `English (United States)`), not a locale code.
+- `language` — Human-readable language label derived from cached Edge TTS voice metadata (for example `English (United States)`), or a locale fragment such as `en-US` when voice metadata is unavailable; not strictly a locale code.
 - `file_path` — Server-side MP3 path under `AUDIO_EXPORT_DIR` (`processed_clips/audio` by default). Never returned directly; file streaming uses `/audio/{id}/file`.
 - `status` — `ready` after successful synthesis; the model comment also allows `failed`, but failures generally raise before a row is created or updated.
 - `duration_seconds` — Probed with ffprobe when available; otherwise the Edge TTS word/sentence boundary estimate or 0.0.
@@ -563,7 +563,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 #### 8.3.16 `video_projects`
 
-**Purpose.** Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata.
+**Purpose.** Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Coverr clip metadata, render progress, attribution summary, and final assembled MP4 metadata.
 
 **Owner and scope.** Per user; optionally linked to a content item and narration audio row.
 
@@ -594,14 +594,14 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 - `content_item_id` — Optional FK to `content_items.id` (`SET NULL`); source script for the video.
 - `audio_id` — Optional FK to `generated_audio.id` (`SET NULL`). Required for rendering; the route checks the attached audio is ready and its file exists.
-- `selected_clips_json` — JSON list of stock clip objects supplied by the client and validated against the Pexels HTTPS host allowlist. Each entry includes external ID, URLs, duration, dimensions, author, source URL, and attribution text. Up to 15 clips.
+- `selected_clips_json` — JSON list of stock clip objects supplied by the client and validated against the active provider's HTTPS host allowlist (Coverr initial hosts: `coverr.co`, `cdn.coverr.co`, `storage.coverr.co`; only provider `coverr` is enabled). Each entry includes provider, external ID, title, thumbnail/preview/download URLs, duration, width/height, aspect ratio, available_resolutions[], author, source URL, attribution text, and optional scene_label. Up to 15 clips.
 - `status` — `draft`, `queued`, `downloading_clips`, `rendering`, `completed`, or `failed`. Project edits, render, and delete are blocked with `409` while a render is active.
-- `output_file_path` — Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON.
-- `attribution_summary` — Deduplicated creator and source URL credits built from the selected stock clips.
+- `output_file_path` — Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON. Output files are named `project_{uuid4hex}.mp4`; `output_safe_filename` stores that name.
+- `attribution_summary` — Deduplicated credits built from selected clips as `attribution_text (source_url)` entries joined by ` | `. Coverr search clips carry `Videos by Coverr` and a Coverr source/attribution URL.
 
 **Indexes.** `ix_video_projects_user_id` on (user_id); `ix_video_projects_audio_id` on (audio_id); `ix_video_projects_content_item_id` on (content_item_id); `ix_video_projects_id` on (id).
 
-**Notes.** Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1). `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept.
+**Notes.** Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1, metadata project_id, clips_count, duration_seconds) and deletes any previous output file if the path changed. `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept. If the backend restarts during a render, the task is lost and the row may remain in an active status.
 
 ### Agents, analytics, usage, and memory audit
 
@@ -713,7 +713,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `is_sample_demo` — Database default is `True`, so sample seeding and some tests rely on it; `POST /analytics/records` explicitly writes `False`. Always read this flag when presenting totals.
 - `recorded_date` — Time of the metric entry. Overview uses it for ordering and trend points.
 
-**Indexes.** `ix_analytics_records_user_id` on (user_id); `ix_analytics_records_id` on (id); `ix_analytics_records_content_item_id` on (content_item_id).
+**Indexes.** `ix_analytics_records_id` on (id); `ix_analytics_records_content_item_id` on (content_item_id); `ix_analytics_records_user_id` on (user_id).
 
 **Notes.** No external analytics sync exists. There is no update or delete endpoint for individual records.
 
@@ -777,7 +777,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `external_memory_id` — Optional remote memory identifier returned by Hindsight.
 - `summary` — Short text displayed in the Memory page audit trail; no secrets should be placed here by design.
 
-**Indexes.** `ix_memory_events_user_id` on (user_id); `ix_memory_events_bank_id` on (bank_id); `ix_memory_events_id` on (id).
+**Indexes.** `ix_memory_events_bank_id` on (bank_id); `ix_memory_events_user_id` on (user_id); `ix_memory_events_id` on (id).
 
 **Notes.** The audit table is not a mirror of Hindsight state. Some operations (for example reflecting while Hindsight is unconfigured) do not write an event, and remote memory invalidation does not add an event through the curate route.
 
@@ -791,7 +791,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 - The applied SQLite file contains `alembic_version` plus the 21 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.
 - FastAPI startup calls `Base.metadata.create_all(bind=engine)`, which creates missing tables for the current models. It does not alter existing tables to add new columns. The project README gives `alembic upgrade head` as the migration command.
-- On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 20 public tables and are not documented here.
+- On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 21 application tables (plus `alembic_version`) and are not documented here.
 - No database seed script is required for normal registration; subscription plans are seeded on every startup, and demo data is seeded on first demo login.
 
 ## 8.5 Data conventions and legacy discrepancies

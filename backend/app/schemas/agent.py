@@ -101,7 +101,7 @@ class BrandVoiceOutput(BaseModel):
 class SuggestedClipSchema(BaseModel):
     title: str
     start_seconds: float = Field(..., ge=0.0)
-    end_seconds: float = Field(..., gt=0.0)
+    end_seconds: float = Field(..., ge=0.1)
     reason_selected: str
     hook: str
     caption: str
@@ -111,6 +111,64 @@ class SuggestedClipSchema(BaseModel):
 class VideoIntelligenceOutput(BaseModel):
     summary: str
     clips: List[SuggestedClipSchema] = Field(default_factory=list)
+
+
+class AnalyzedEventSceneItem(BaseModel):
+    scene_index: int = Field(..., ge=0)
+    start_seconds: float = Field(..., ge=0.0)
+    end_seconds: float = Field(..., ge=0.1)
+    activity_type: Literal[
+        "event_intro_venue",
+        "participants_working",
+        "coding_development",
+        "team_discussion",
+        "project_demo",
+        "judging_evaluation",
+        "award_highlights",
+        "crowd_atmosphere",
+        "general_event",
+    ] = "general_event"
+    visual_description: str = Field(..., min_length=3)
+    event_relevance_score: float = Field(default=5.0, ge=0.0, le=10.0)
+    has_audible_speech: bool = False
+    recommended_crop_mode: Literal["crop", "fit_blur"] = "crop"
+    suggested_caption: str = ""
+
+
+class SceneUnderstandingOutput(BaseModel):
+    overall_video_summary: str
+    scenes: List[AnalyzedEventSceneItem] = Field(..., min_length=1)
+
+
+class DirectorTimelineClip(BaseModel):
+    asset_id: int
+    scene_id: Optional[int] = None
+    start_seconds: float = Field(..., ge=0.0)
+    end_seconds: float = Field(..., ge=0.1)
+    narrative_role: Literal[
+        "opening_venue",
+        "participants_working",
+        "team_collaboration",
+        "project_demo",
+        "judging_moments",
+        "awards_climax",
+        "highlight",
+    ] = "highlight"
+    transition: Literal["crossfade", "none"] = "crossfade"
+    crop_mode: Literal["crop", "fit_blur"] = "crop"
+    caption: str = ""
+    visual_note: str = ""
+    use_clip_audio: bool = False
+
+
+class EventDirectorOutput(BaseModel):
+    storyboard_theme: str
+    title_card_text: str
+    title_card_subtitle: str = ""
+    outro_card_text: str = ""
+    outro_card_subtitle: str = ""
+    narration_script: str = ""
+    timeline_clips: List[DirectorTimelineClip] = Field(..., min_length=1)
 
 
 class PerformanceLearningOutput(BaseModel):

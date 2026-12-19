@@ -9,7 +9,7 @@ import re
 import socket
 import time
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import quote, urljoin, urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from pydantic import BaseModel, Field
@@ -25,6 +25,9 @@ from app.schemas.media_production import (
 
 logger = logging.getLogger("creatoros.stock_video")
 
+COVERR_ATTRIBUTION_CREDIT = "Videos by Coverr"
+COVERR_ATTRIBUTION_URL = "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api"
+
 _STOPWORDS = {
     "about", "after", "again", "against", "all", "also", "and", "another", "any", "are",
     "because", "been", "before", "being", "below", "between", "both", "but", "can", "could",
@@ -39,8 +42,14 @@ _STOPWORDS = {
     "hook", "intro", "outro", "step", "demo", "cta", "save", "comment", "share", "follow",
 }
 
-_PIXABAY_INITIAL_HOSTS = ("pixabay.com", "cdn.pixabay.com", "vimeocdn.com", "akamaized.net")
-_PIXABAY_REDIRECT_HOSTS = ("pixabay.com", "cdn.pixabay.com", "vimeocdn.com", "akamaized.net", "cloudfront.net")
+_COVERR_INITIAL_HOSTS = ("coverr.co", "cdn.coverr.co", "storage.coverr.co")
+_COVERR_REDIRECT_HOSTS = (
+    "coverr.co",
+    "cdn.coverr.co",
+    "storage.coverr.co",
+    "storage.googleapis.com",
+    "storage.cloud.google.com",
+)
 
 
 class StockVideoError(Exception):
@@ -54,9 +63,9 @@ class StockVideoError(Exception):
 class StockVideoUnconfiguredError(StockVideoError):
     def __init__(
         self,
-        message: str = "PIXABAY_API_KEY is not configured. Add PIXABAY_API_KEY in .env to enable stock video search.",
+        message: str = "COVERR_API_KEY is not configured. Add COVERR_API_KEY in .env to enable stock video search.",
     ):
-        super().__init__(message, code="PIXABAY_UNCONFIGURED", status_code=503)
+        super().__init__(message, code="COVERR_UNCONFIGURED", status_code=503)
 
 
 class StockVideoValidationError(StockVideoError):
@@ -68,8 +77,8 @@ class StockVideoRateLimitError(StockVideoError):
     def __init__(self, retry_after: Optional[str] = None):
         extra = f" Retry after {retry_after}s." if retry_after else ""
         super().__init__(
-            f"Pixabay API rate limit exceeded.{extra}",
-            code="PIXABAY_RATE_LIMIT",
+            f"Coverr API rate limit exceeded.{extra}",
+            code="COVERR_RATE_LIMIT",
             status_code=429,
         )
 
@@ -120,7 +129,7 @@ def validate_external_video_url(
     if parsed.port not in (None, 443):
         raise StockVideoValidationError("External stock video URL uses an unsupported port.")
 
-    hosts = allowed_hosts or (_PIXABAY_REDIRECT_HOSTS if allow_cdn_redirect else _PIXABAY_INITIAL_HOSTS)
+    hosts = allowed_hosts or (_COVERR_REDIRECT_HOSTS if allow_cdn_redirect else _COVERR_INITIAL_HOSTS)
     if not _host_matches(parsed.hostname, hosts):
         raise StockVideoValidationError(
             f"External video host '{parsed.hostname}' is not an allowed stock media host."
@@ -203,7 +212,7 @@ def _split_script_into_scenes(script_text: str, max_scenes: int) -> List[str]:
 
 
 class StockVideoProvider(ABC):
-    """Modular stock video provider contract so additional providers can be added without rewriting assembly."""
+    """Modular stock video provider contract so Storyblocks or other providers can plug in cleanly."""
 
     provider_name: str = ""
 
@@ -222,7 +231,7 @@ class StockVideoProvider(ABC):
         *,
         query: str,
         orientation: Optional[str] = None,
-        video_type: Optional[str] = None,
+        sort: Optional[str] = None,
         page: int = 1,
         per_page: int = 12,
         min_duration: Optional[int] = None,
@@ -230,72 +239,63 @@ class StockVideoProvider(ABC):
     ) -> StockVideoSearchResponse:
         raise NotImplementedError
 
-
-def _select_pixabay_variants(videos_dict: dict, picture_id: Optional[str] = None) -> Tuple[str, str, str, int, int]:
-    """Select efficient preview URL, bounded download URL, thumbnail URL, width, and height."""
-    max_bytes = settings.MAX_STOCK_CLIP_MB * 1024 * 1024
-
-    def _entry(name: str) -> Optional[dict]:
-        item = videos_dict.get(name)
-        if not isinstance(item, dict):
-            return None
-        url = str(item.get("url") or "").strip()
-        if not url.startswith("https://"):
-            return None
-        return item
-
-    preview_entry = _entry("small") or _entry("tiny") or _entry("medium") or _entry("large")
-    preview_url = str(preview_entry.get("url") or "") if preview_entry else ""
-
-    # Prefer large (up to 1080p) only when within size cap; otherwise medium (720p) -> small -> tiny
-    large = _entry("large")
-    medium = _entry("medium")
-    small = _entry("small")
-    tiny = _entry("tiny")
-
-    download_entry = None
-    if large:
-        l_size = int(large.get("size") or 0)
-        l_max_dim = max(int(large.get("width") or 0), int(large.get("height") or 0))
-        if l_max_dim <= 1920 and (l_size == 0 or l_size <= max_bytes):
-            download_entry = large
-    if download_entry is None:
-        download_entry = medium or small or tiny or large
-
-    download_url = str(download_entry.get("url") or "") if download_entry else ""
-    width = int((download_entry or {}).get("width") or 0)
-    height = int((download_entry or {}).get("height") or 0)
-
-    thumb_url = ""
-    for key in ("medium", "small", "large", "tiny"):
-        cand = videos_dict.get(key)
-        if isinstance(cand, dict):
-            t = str(cand.get("thumbnail") or "").strip()
-            if t.startswith("https://"):
-                thumb_url = t
-                break
-    if not thumb_url and picture_id:
-        thumb_url = f"https://i.vimeocdn.com/video/{picture_id}_640x360.jpg"
-
-    return thumb_url, preview_url or download_url, download_url, width, height
+    async def on_clip_downloaded(self, _external_id: str) -> None:
+        return None
 
 
-def _matches_orientation(width: int, height: int, orientation: Optional[str]) -> bool:
-    if not orientation or orientation == "all" or width <= 0 or height <= 0:
+def _parse_coverr_resolutions(urls_obj: dict, max_w: int, max_h: int) -> Tuple[List[str], int, int]:
+    """Derive available rendition labels and effective download resolution from Coverr metadata."""
+    resolutions: List[str] = []
+    preview_url = str(urls_obj.get("mp4_preview") or "").strip()
+    mp4_url = str(urls_obj.get("mp4") or "").strip()
+
+    if preview_url:
+        m_prev = re.search(r"/(\d{3,4}p)\.mp4", preview_url)
+        resolutions.append(f"{m_prev.group(1)} preview" if m_prev else "360p preview")
+
+    eff_w, eff_h = max_w, max_h
+    if mp4_url:
+        m_hd = re.search(r"/(\d{3,4}p)\.mp4", mp4_url)
+        if m_hd:
+            label = m_hd.group(1)
+            resolutions.append(f"{label} HD")
+            target_short = int(label.rstrip("p"))
+            if max_w > 0 and max_h > 0:
+                short_side = min(max_w, max_h)
+                if short_side > target_short:
+                    scale = target_short / short_side
+                    eff_w = max(2, int(round(max_w * scale / 2.0) * 2))
+                    eff_h = max(2, int(round(max_h * scale / 2.0) * 2))
+        else:
+            resolutions.append("MP4 HD")
+
+    if max_w > 0 and max_h > 0 and (max_w != eff_w or max_h != eff_h or max(max_w, max_h) >= 3840):
+        resolutions.append(f"{max_w}×{max_h} source")
+
+    if not resolutions and max_w > 0 and max_h > 0:
+        resolutions.append(f"{max_w}×{max_h}")
+
+    return resolutions, eff_w, eff_h
+
+
+def _matches_orientation(width: int, height: int, is_vertical: Optional[bool], orientation: Optional[str]) -> bool:
+    if not orientation or orientation == "all":
         return True
     if orientation == "portrait":
-        return height > width
+        return bool(is_vertical) or (height > width > 0)
     if orientation == "landscape":
-        return width > height
+        return (is_vertical is False) or (width > height > 0)
     if orientation == "square":
+        if width <= 0 or height <= 0:
+            return False
         return abs(width - height) <= max(64, int(max(width, height) * 0.15))
     return True
 
 
-class PixabayStockVideoProvider(StockVideoProvider):
-    """Pixabay Video API implementation with 24h caching, attribution, and strict secret hygiene."""
+class CoverrStockVideoProvider(StockVideoProvider):
+    """Coverr Stock Videos API client using x-api-key header authentication and official /videos endpoints."""
 
-    provider_name = "pixabay"
+    provider_name = "coverr"
 
     def __init__(self) -> None:
         self._cache: Dict[tuple, Tuple[float, StockVideoSearchResponse]] = {}
@@ -303,13 +303,13 @@ class PixabayStockVideoProvider(StockVideoProvider):
 
     @property
     def is_configured(self) -> bool:
-        return bool(settings.PIXABAY_API_KEY and settings.PIXABAY_API_KEY.strip())
+        return bool(settings.COVERR_API_KEY and settings.COVERR_API_KEY.strip())
 
     def clear_cache(self) -> None:
         self._cache.clear()
 
     def allowed_media_hosts(self, *, allow_cdn_redirect: bool = False) -> Tuple[str, ...]:
-        return _PIXABAY_REDIRECT_HOSTS if allow_cdn_redirect else _PIXABAY_INITIAL_HOSTS
+        return _COVERR_REDIRECT_HOSTS if allow_cdn_redirect else _COVERR_INITIAL_HOSTS
 
     def _parse_int_header(self, headers: httpx.Headers, name: str) -> Optional[int]:
         val = headers.get(name)
@@ -318,12 +318,23 @@ class PixabayStockVideoProvider(StockVideoProvider):
         except ValueError:
             return None
 
+    async def on_clip_downloaded(self, external_id: str) -> None:
+        if not self.is_configured or not external_id:
+            return
+        url = f"{settings.COVERR_API_BASE_URL.rstrip('/')}/videos/{external_id}/stats/downloads"
+        try:
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                await client.patch(url, headers={"x-api-key": settings.COVERR_API_KEY.strip()})
+        except Exception:
+            # Download telemetry ping is recommended by Coverr docs but non-fatal if transient network error occurs
+            pass
+
     async def search_videos(
         self,
         *,
         query: str,
         orientation: Optional[str] = None,
-        video_type: Optional[str] = None,
+        sort: Optional[str] = None,
         page: int = 1,
         per_page: int = 12,
         min_duration: Optional[int] = None,
@@ -338,26 +349,28 @@ class PixabayStockVideoProvider(StockVideoProvider):
         if len(clean_query) > 200:
             raise StockVideoValidationError("Search query must be 200 characters or fewer.")
 
-        pixabay_q = clean_query[:100]
         clean_page = max(1, min(page, 50))
+        api_page = clean_page - 1  # Coverr pagination is 0-based
         requested_per_page = max(1, min(per_page, 50))
-        # Pixabay requires per_page in [3, 200]; fetch extra when client-side orientation/duration filtering is requested
         has_local_filter = bool(
-            orientation in ("portrait", "landscape", "square") or min_duration or max_duration
+            orientation == "square" or min_duration is not None or max_duration is not None
         )
-        api_per_page = max(
-            3,
-            min(50, requested_per_page * 3 if has_local_filter else requested_per_page),
-        )
-        clean_vtype = video_type if video_type in ("all", "film", "animation") else "all"
+        api_page_size = min(100, requested_per_page * 3 if has_local_filter else requested_per_page)
+        clean_sort = sort if sort in ("popular", "trending", "date") else "popular"
 
-        api_key = settings.PIXABAY_API_KEY.strip()
+        filters: List[str] = ["is_premium:false"]
+        if orientation == "portrait":
+            filters.append("is_vertical:true")
+        elif orientation == "landscape":
+            filters.append("is_vertical:false")
+
+        api_key = settings.COVERR_API_KEY.strip()
         key_digest = hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:12]
         cache_key = (
             key_digest,
-            pixabay_q.lower(),
+            clean_query.lower(),
             orientation or "all",
-            clean_vtype,
+            clean_sort,
             clean_page,
             requested_per_page,
             min_duration,
@@ -370,55 +383,50 @@ class PixabayStockVideoProvider(StockVideoProvider):
             return cached[1]
 
         params: Dict[str, str | int] = {
-            "key": api_key,
-            "q": pixabay_q,
-            "video_type": clean_vtype,
-            "safesearch": "true",
-            "page": clean_page,
-            "per_page": api_per_page,
+            "query": clean_query[:120],
+            "urls": "true",
+            "page": api_page,
+            "page_size": api_page_size,
+            "sort": clean_sort,
+            "filter": ",".join(filters),
         }
 
-        url = settings.PIXABAY_API_BASE_URL.strip()
+        url = f"{settings.COVERR_API_BASE_URL.rstrip('/')}/videos"
+        headers = {"x-api-key": api_key}
+
         try:
-            async with httpx.AsyncClient(timeout=settings.PIXABAY_TIMEOUT_SECONDS) as client:
-                resp = await client.get(url, params=params)
+            async with httpx.AsyncClient(timeout=settings.COVERR_TIMEOUT_SECONDS) as client:
+                resp = await client.get(url, params=params, headers=headers)
         except httpx.TimeoutException as exc:
             raise StockVideoError(
-                "Pixabay API request timed out.",
-                code="PIXABAY_TIMEOUT",
+                "Coverr API request timed out.",
+                code="COVERR_TIMEOUT",
                 status_code=504,
             ) from exc
         except httpx.RequestError as exc:
-            # Never expose exception string directly since httpx may embed query parameters (?key=...)
             raise StockVideoError(
-                "Could not connect to Pixabay API.",
-                code="PIXABAY_CONNECTION_ERROR",
+                "Could not connect to Coverr API.",
+                code="COVERR_CONNECTION_ERROR",
                 status_code=503,
             ) from exc
 
         if resp.status_code in (401, 403):
             raise StockVideoError(
-                "Pixabay API authentication failed. Verify PIXABAY_API_KEY in .env.",
-                code="PIXABAY_AUTH_ERROR",
+                "Coverr API authentication failed. Verify COVERR_API_KEY in .env.",
+                code="COVERR_AUTH_ERROR",
                 status_code=502,
             )
         if resp.status_code == 429:
             raise StockVideoRateLimitError(retry_after=resp.headers.get("Retry-After"))
-        if resp.status_code == 400:
+        if resp.status_code in (400, 422):
             body_text = (resp.text or "")[:200]
-            if "api key" in body_text.lower():
-                raise StockVideoError(
-                    "Pixabay API authentication failed. Verify PIXABAY_API_KEY in .env.",
-                    code="PIXABAY_AUTH_ERROR",
-                    status_code=502,
-                )
             raise StockVideoValidationError(
-                f"Pixabay rejected search parameters: {body_text or 'Invalid query'}"
+                f"Coverr rejected search parameters: {body_text or 'Invalid query'}"
             )
         if resp.status_code >= 400:
             raise StockVideoError(
-                f"Pixabay API returned HTTP {resp.status_code}.",
-                code="PIXABAY_UPSTREAM_ERROR",
+                f"Coverr API returned HTTP {resp.status_code}.",
+                code="COVERR_UPSTREAM_ERROR",
                 status_code=502,
             )
 
@@ -428,8 +436,8 @@ class PixabayStockVideoProvider(StockVideoProvider):
                 raise ValueError("Missing hits")
         except Exception as exc:
             raise StockVideoError(
-                "Pixabay API returned an invalid response payload.",
-                code="PIXABAY_INVALID_RESPONSE",
+                "Coverr API returned an invalid response payload.",
+                code="COVERR_INVALID_RESPONSE",
                 status_code=502,
             ) from exc
 
@@ -439,88 +447,115 @@ class PixabayStockVideoProvider(StockVideoProvider):
         for hit in raw_hits:
             if not isinstance(hit, dict):
                 continue
-            vid_id = str(hit.get("id") or "").strip()
+            vid_id = str(hit.get("id") or hit.get("video_id") or "").strip()
             if not vid_id:
                 continue
 
-            videos_obj = hit.get("videos") or {}
-            picture_id = str(hit.get("picture_id") or "").strip() or None
-            thumb_url, preview_url, download_url, width, height = _select_pixabay_variants(
-                videos_obj, picture_id=picture_id
-            )
-            if not download_url:
+            urls_obj = hit.get("urls") or {}
+            if not isinstance(urls_obj, dict):
                 continue
 
-            duration = float(max(1, int(hit.get("duration") or 5)))
+            preview_url = str(
+                urls_obj.get("mp4_preview") or urls_obj.get("mp4") or urls_obj.get("mp4_download") or ""
+            ).strip()
+            download_url = str(
+                urls_obj.get("mp4") or urls_obj.get("mp4_download") or urls_obj.get("mp4_preview") or ""
+            ).strip()
+            if not download_url.startswith("https://"):
+                continue
+            if not preview_url.startswith("https://"):
+                preview_url = download_url
+
+            thumb_url = str(hit.get("thumbnail") or hit.get("poster") or "").strip()
+            if not thumb_url.startswith("https://"):
+                thumb_url = ""
+
+            try:
+                duration = round(max(0.5, float(hit.get("duration") or 5.0)), 2)
+            except (TypeError, ValueError):
+                duration = 5.0
+
             if min_duration is not None and duration < min_duration:
                 continue
             if max_duration is not None and duration > max_duration:
                 continue
-            if not _matches_orientation(width, height, orientation):
+
+            max_w = int(hit.get("max_width") or 1920)
+            max_h = int(hit.get("max_height") or 1080)
+            is_vert = hit.get("is_vertical")
+            if not _matches_orientation(max_w, max_h, is_vert if isinstance(is_vert, bool) else None, orientation):
                 continue
 
-            tags_raw = str(hit.get("tags") or "").strip()
-            title = tags_raw.capitalize()[:120] if tags_raw else f"Pixabay Stock Clip #{vid_id}"
-            source_url = str(hit.get("pageURL") or f"https://pixabay.com/videos/id-{vid_id}/").strip()
-            author_name = str(hit.get("user") or "Pixabay Contributor").strip()
-            user_id = hit.get("user_id")
-            if user_id:
-                author_slug = quote(author_name.replace(" ", "_"), safe="-_")
-                author_url = f"https://pixabay.com/users/{author_slug}-{user_id}/"
-            else:
-                author_url = source_url
+            avail_resolutions, eff_w, eff_h = _parse_coverr_resolutions(urls_obj, max_w, max_h)
+            aspect_str = str(hit.get("aspect_ratio") or _format_aspect_ratio(eff_w, eff_h)).strip()
+            title = str(hit.get("title") or "").strip()
+            if not title:
+                tags = hit.get("tags") or []
+                title = ", ".join(str(t) for t in tags[:4]) if tags else f"Coverr Clip #{vid_id}"
+
+            slug = str(hit.get("slug") or "").strip()
+            source_url = (
+                f"https://coverr.co/videos/{slug}?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api"
+                if slug
+                else COVERR_ATTRIBUTION_URL
+            )
 
             results.append(
                 StockVideoClipItem(
-                    provider="pixabay",
+                    provider="coverr",
                     external_id=vid_id,
-                    title=title,
+                    title=title[:120],
                     thumbnail_url=thumb_url,
                     preview_url=preview_url,
                     download_url=download_url,
                     duration=duration,
-                    width=width,
-                    height=height,
-                    aspect_ratio=_format_aspect_ratio(width, height),
-                    author_name=author_name,
-                    author_url=author_url,
+                    width=eff_w,
+                    height=eff_h,
+                    aspect_ratio=aspect_str,
+                    available_resolutions=avail_resolutions,
+                    author_name="Coverr",
+                    author_url=COVERR_ATTRIBUTION_URL,
                     source_url=source_url,
-                    attribution_text=f"Video by {author_name} on Pixabay",
+                    attribution_text=COVERR_ATTRIBUTION_CREDIT,
                 )
             )
             if len(results) >= requested_per_page:
                 break
 
-        total_hits = int(payload.get("totalHits") or payload.get("total") or len(results))
+        total_hits = int(payload.get("total") or payload.get("nbHits") or len(results))
         response_obj = StockVideoSearchResponse(
-            provider="pixabay",
+            provider="coverr",
             query=clean_query,
             page=clean_page,
             per_page=requested_per_page,
             total_results=total_hits,
             rate_limit_remaining=self._parse_int_header(resp.headers, "X-RateLimit-Remaining"),
             rate_limit_reset=self._parse_int_header(resp.headers, "X-RateLimit-Reset"),
+            attribution_credit=COVERR_ATTRIBUTION_CREDIT,
+            attribution_url=COVERR_ATTRIBUTION_URL,
             results=results,
         )
 
-        # Cache valid responses per Pixabay API terms (up to 24h)
         if len(self._cache) >= self._max_cache_entries:
             oldest_key = min(self._cache.items(), key=lambda kv: kv[1][0])[0]
             self._cache.pop(oldest_key, None)
-        ttl = max(60, int(settings.PIXABAY_CACHE_TTL_SECONDS))
+        ttl = max(60, int(settings.COVERR_CACHE_TTL_SECONDS))
         self._cache[cache_key] = (now + ttl, response_obj)
 
         return response_obj
 
 
 class StockVideoService:
-    """Modular stock video coordinator supporting pluggable providers (active: Pixabay)."""
+    """Modular stock video coordinator supporting pluggable providers (active: Coverr)."""
 
     def __init__(self) -> None:
         self._providers: Dict[str, StockVideoProvider] = {
-            "pixabay": PixabayStockVideoProvider(),
+            "coverr": CoverrStockVideoProvider(),
         }
-        self.default_provider_name = "pixabay"
+        self.default_provider_name = "coverr"
+
+    def register_provider(self, provider: StockVideoProvider) -> None:
+        self._providers[provider.provider_name.lower()] = provider
 
     def get_provider(self, provider_name: Optional[str] = None) -> StockVideoProvider:
         key = (provider_name or self.default_provider_name).strip().lower()
@@ -537,14 +572,14 @@ class StockVideoService:
 
     def clear_cache(self) -> None:
         provider = self.get_provider()
-        if isinstance(provider, PixabayStockVideoProvider):
+        if isinstance(provider, CoverrStockVideoProvider):
             provider.clear_cache()
 
     async def search_videos(
         self,
         query: str,
         orientation: Optional[str] = None,
-        video_type: Optional[str] = None,
+        sort: Optional[str] = None,
         page: int = 1,
         per_page: int = 12,
         min_duration: Optional[int] = None,
@@ -555,7 +590,7 @@ class StockVideoService:
         return await provider.search_videos(
             query=query,
             orientation=orientation,
-            video_type=video_type,
+            sort=sort,
             page=page,
             per_page=per_page,
             min_duration=min_duration,
@@ -579,7 +614,7 @@ class StockVideoService:
                 res = await gemini_service.generate_structured(
                     system_prompt=(
                         "You convert creator video scripts into concise 2-4 word visual B-roll stock video search queries "
-                        "suitable for Pixabay (e.g. 'student studying laptop', 'city night traffic', 'office coding'). "
+                        "suitable for Coverr (e.g. 'student studying laptop', 'city night traffic', 'office coding'). "
                         "Avoid abstract concepts; output concrete filmable scenes."
                     ),
                     user_prompt=f"Extract up to {max_scenes} visual scenes from this script:\n\n{clean[:4000]}",
@@ -618,6 +653,7 @@ class StockVideoService:
         dest_path: Path,
         max_bytes: Optional[int] = None,
         provider_name: Optional[str] = None,
+        external_id: Optional[str] = None,
     ) -> Path:
         """Download a validated HTTPS stock video clip while guarding against SSRF and oversized files."""
         provider = self.get_provider(provider_name)
@@ -693,9 +729,12 @@ class StockVideoService:
 
                 if total == 0:
                     raise StockVideoError("Downloaded stock video clip was empty.", status_code=502)
-                return dest_path
             finally:
                 await response.aclose()
+
+        if external_id:
+            await provider.on_clip_downloaded(external_id)
+        return dest_path
 
 
 stock_video_service = StockVideoService()

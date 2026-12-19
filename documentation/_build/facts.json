@@ -990,7 +990,7 @@
       "path": "/api/v1/stock-videos/capabilities",
       "name": "Stock Video Capabilities",
       "tags": [
-        "Stock Video Search (Pexels)"
+        "Stock Video Search (Coverr)"
       ],
       "auth": "JWT required",
       "params": [],
@@ -1004,7 +1004,7 @@
       "path": "/api/v1/stock-videos/extract-scenes",
       "name": "Extract Script Scenes",
       "tags": [
-        "Stock Video Search (Pexels)"
+        "Stock Video Search (Coverr)"
       ],
       "auth": "JWT required",
       "params": [],
@@ -1022,7 +1022,7 @@
       "path": "/api/v1/stock-videos/search",
       "name": "Search Stock Videos",
       "tags": [
-        "Stock Video Search (Pexels)"
+        "Stock Video Search (Coverr)"
       ],
       "auth": "JWT required",
       "params": [
@@ -1039,7 +1039,7 @@
           "type": "string | null"
         },
         {
-          "name": "size",
+          "name": "sort",
           "in": "query",
           "required": false,
           "type": "string | null"
@@ -1067,6 +1067,12 @@
           "in": "query",
           "required": false,
           "type": "integer | null"
+        },
+        {
+          "name": "provider",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
         }
       ],
       "body": null,
@@ -3371,9 +3377,9 @@
           "title": "Edge Tts Available",
           "default": true
         },
-        "pexels_configured": {
+        "coverr_configured": {
           "type": "boolean",
-          "title": "Pexels Configured",
+          "title": "Coverr Configured",
           "default": false
         }
       },
@@ -4196,9 +4202,10 @@
       "properties": {
         "provider": {
           "type": "string",
-          "const": "pexels",
+          "maxLength": 32,
+          "minLength": 1,
           "title": "Provider",
-          "default": "pexels"
+          "default": "coverr"
         },
         "external_id": {
           "type": "string",
@@ -4241,19 +4248,26 @@
           "type": "integer",
           "minimum": 0.0,
           "title": "Width",
-          "default": 1080
+          "default": 1920
         },
         "height": {
           "type": "integer",
           "minimum": 0.0,
           "title": "Height",
-          "default": 1920
+          "default": 1080
         },
         "aspect_ratio": {
           "type": "string",
           "maxLength": 32,
           "title": "Aspect Ratio",
-          "default": "9:16"
+          "default": "16:9"
+        },
+        "available_resolutions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Available Resolutions"
         },
         "author_name": {
           "type": "string",
@@ -4298,7 +4312,7 @@
         "provider": {
           "type": "string",
           "title": "Provider",
-          "default": "pexels"
+          "default": "coverr"
         },
         "query": {
           "type": "string",
@@ -4337,6 +4351,16 @@
             }
           ],
           "title": "Rate Limit Reset"
+        },
+        "attribution_credit": {
+          "type": "string",
+          "title": "Attribution Credit",
+          "default": "Videos by Coverr"
+        },
+        "attribution_url": {
+          "type": "string",
+          "title": "Attribution Url",
+          "default": "https://coverr.co/?utm_source=creatoros_ai&utm_medium=referral&utm_campaign=api"
         },
         "results": {
           "items": {
@@ -5373,7 +5397,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D5010>",
+          "default": "<function utcnow at 0x00000271A6E41010>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5467,7 +5491,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E6D4B40>",
+          "default": "<function dict at 0x00000271A6E40B40>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5477,7 +5501,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D4D50>",
+          "default": "<function utcnow at 0x00000271A6E40D50>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5590,7 +5614,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D56F0>",
+          "default": "<function utcnow at 0x00000271A6E416F0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5600,7 +5624,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D5B10>",
+          "default": "<function utcnow at 0x00000271A6E41B10>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5690,7 +5714,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E59FD70>",
+          "default": "<function list at 0x00000271A6D0FD70>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5720,7 +5744,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E59FCC0>",
+          "default": "<function list at 0x00000271A6D0FCC0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5760,7 +5784,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E59FED0>",
+          "default": "<function dict at 0x00000271A6D0FED0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5770,7 +5794,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E59FE20>",
+          "default": "<function utcnow at 0x00000271A6D0FE20>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -5930,7 +5954,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B3110>",
+          "default": "<function utcnow at 0x00000271A6D23110>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6000,7 +6024,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65DFE0>",
+          "default": "<function list at 0x00000271A6DCDFE0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6020,7 +6044,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65DC70>",
+          "default": "<function list at 0x00000271A6DCDC70>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6030,7 +6054,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65E140>",
+          "default": "<function list at 0x00000271A6DCE140>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6050,7 +6074,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65DF30>",
+          "default": "<function list at 0x00000271A6DCDF30>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6060,7 +6084,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65E090>",
+          "default": "<function list at 0x00000271A6DCE090>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6070,7 +6094,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65E2A0>",
+          "default": "<function list at 0x00000271A6DCE2A0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6090,7 +6114,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E65E400>",
+          "default": "<function dict at 0x00000271A6DCE400>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6100,7 +6124,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65E350>",
+          "default": "<function utcnow at 0x00000271A6DCE350>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6180,7 +6204,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E65D590>",
+          "default": "<function list at 0x00000271A6DCD590>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6230,7 +6254,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65D640>",
+          "default": "<function utcnow at 0x00000271A6DCD640>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6240,7 +6264,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65D6F0>",
+          "default": "<function utcnow at 0x00000271A6DCD6F0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6380,7 +6404,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E5B0F60>",
+          "default": "<function dict at 0x00000271A6D20F60>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6390,7 +6414,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B12D0>",
+          "default": "<function utcnow at 0x00000271A6D212D0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6398,16 +6422,16 @@
       ],
       "indexes": [
         {
-          "name": "ix_memory_events_user_id",
+          "name": "ix_memory_events_bank_id",
           "columns": [
-            "user_id"
+            "bank_id"
           ],
           "unique": false
         },
         {
-          "name": "ix_memory_events_bank_id",
+          "name": "ix_memory_events_user_id",
           "columns": [
-            "bank_id"
+            "user_id"
           ],
           "unique": false
         },
@@ -6497,7 +6521,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E65EE50>",
+          "default": "<function dict at 0x00000271A6DCEE50>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6507,7 +6531,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65EDA0>",
+          "default": "<function utcnow at 0x00000271A6DCEDA0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6530,8 +6554,8 @@
         }
       ],
       "constraints": [
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -6657,7 +6681,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D6400>",
+          "default": "<function utcnow at 0x00000271A6E42400>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6762,7 +6786,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E5B26C0>",
+          "default": "<function dict at 0x00000271A6D226C0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6772,7 +6796,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B2820>",
+          "default": "<function utcnow at 0x00000271A6D22820>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6908,7 +6932,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function dict at 0x000002AA8E5B0460>",
+          "default": "<function dict at 0x00000271A6D20460>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6918,7 +6942,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E5B0720>",
+          "default": "<function list at 0x00000271A6D20720>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6928,7 +6952,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E5B0930>",
+          "default": "<function list at 0x00000271A6D20930>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -6988,7 +7012,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B0880>",
+          "default": "<function utcnow at 0x00000271A6D20880>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7176,7 +7200,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E5B3A00>",
+          "default": "<function list at 0x00000271A6D23A00>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7196,7 +7220,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E5B3950>",
+          "default": "<function list at 0x00000271A6D23950>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7236,7 +7260,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B3AB0>",
+          "default": "<function utcnow at 0x00000271A6D23AB0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7246,7 +7270,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B3D70>",
+          "default": "<function utcnow at 0x00000271A6D23D70>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7269,10 +7293,10 @@
         }
       ],
       "constraints": [
+        "PrimaryKeyConstraint",
         "ForeignKeyConstraint",
         "ForeignKeyConstraint",
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -7423,7 +7447,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D73D0>",
+          "default": "<function utcnow at 0x00000271A6E433D0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7526,7 +7550,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E6D6AE0>",
+          "default": "<function list at 0x00000271A6E42AE0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7546,7 +7570,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D6B90>",
+          "default": "<function utcnow at 0x00000271A6E42B90>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7719,7 +7743,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B2140>",
+          "default": "<function utcnow at 0x00000271A6D22140>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -7747,13 +7771,6 @@
       ],
       "indexes": [
         {
-          "name": "ix_analytics_records_user_id",
-          "columns": [
-            "user_id"
-          ],
-          "unique": false
-        },
-        {
           "name": "ix_analytics_records_id",
           "columns": [
             "id"
@@ -7766,12 +7783,19 @@
             "content_item_id"
           ],
           "unique": false
+        },
+        {
+          "name": "ix_analytics_records_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
         }
       ],
       "constraints": [
         "ForeignKeyConstraint",
-        "ForeignKeyConstraint",
-        "PrimaryKeyConstraint"
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
       ]
     },
     {
@@ -7902,7 +7926,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65CCA0>",
+          "default": "<function utcnow at 0x00000271A6DCCCA0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8055,7 +8079,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B19B0>",
+          "default": "<function utcnow at 0x00000271A6D219B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8065,7 +8089,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E5B1A60>",
+          "default": "<function utcnow at 0x00000271A6D21A60>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8073,9 +8097,9 @@
       ],
       "indexes": [
         {
-          "name": "ix_content_schedules_content_item_id",
+          "name": "ix_content_schedules_scheduled_for",
           "columns": [
-            "content_item_id"
+            "scheduled_for"
           ],
           "unique": false
         },
@@ -8087,9 +8111,9 @@
           "unique": false
         },
         {
-          "name": "ix_content_schedules_scheduled_for",
+          "name": "ix_content_schedules_content_item_id",
           "columns": [
-            "scheduled_for"
+            "content_item_id"
           ],
           "unique": false
         },
@@ -8225,7 +8249,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65C3B0>",
+          "default": "<function utcnow at 0x00000271A6DCC3B0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8438,7 +8462,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65F5E0>",
+          "default": "<function utcnow at 0x00000271A6DCF5E0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8448,7 +8472,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E65F7F0>",
+          "default": "<function utcnow at 0x00000271A6DCF7F0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8478,9 +8502,9 @@
         }
       ],
       "constraints": [
-        "PrimaryKeyConstraint",
         "ForeignKeyConstraint",
-        "ForeignKeyConstraint"
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
       ]
     },
     {
@@ -8586,7 +8610,7 @@
           "type": "JSON",
           "nullable": false,
           "primary_key": false,
-          "default": "<function list at 0x000002AA8E6D4040>",
+          "default": "<function list at 0x00000271A6E40040>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8686,7 +8710,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D40F0>",
+          "default": "<function utcnow at 0x00000271A6E400F0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
@@ -8696,7 +8720,7 @@
           "type": "DATETIME",
           "nullable": false,
           "primary_key": false,
-          "default": "<function utcnow at 0x000002AA8E6D41A0>",
+          "default": "<function utcnow at 0x00000271A6E401A0>",
           "index": null,
           "unique": null,
           "foreign_keys": []
