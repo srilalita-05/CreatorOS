@@ -18,6 +18,8 @@ from app.services.plan_seed import ensure_default_plans
 def db_session(tmp_path: Path, monkeypatch) -> Generator[Session, None, None]:
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path / "uploads"))
     monkeypatch.setattr(settings, "CLIP_EXPORT_DIR", str(tmp_path / "clips"))
+    monkeypatch.setattr(settings, "AUDIO_EXPORT_DIR", str(tmp_path / "audio"))
+    monkeypatch.setattr(settings, "VIDEO_EXPORT_DIR", str(tmp_path / "assembled"))
     db_path = tmp_path / "test_creatoros.db"
     engine = create_engine(
         f"sqlite:///{db_path.as_posix()}",

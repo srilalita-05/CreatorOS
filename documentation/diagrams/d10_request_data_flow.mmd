@@ -1,0 +1,35 @@
+sequenceDiagram
+  actor U as User
+  participant UI as React page/context
+  participant AX as Axios apiClient
+  participant API as FastAPI route
+  participant DEP as Dependencies (auth, validation, limiter)
+  participant SVC as Service / orchestrator / memory
+  participant DB as Relational DB
+  participant EXT as External service (optional)
+
+  U->>UI: Click or submit action
+  UI->>UI: Local validation, build JSON or FormData
+  UI->>AX: apiClient.method(path, payload)
+  AX->>API: HTTP request + Authorization Bearer JWT
+  API->>DEP: Rate limit (if wired), Pydantic parse, get_current_user
+  alt Validation or auth fails
+    DEP-->>API: HTTPException 401/403/422/429
+    API-->>AX: Error JSON {detail: ...}
+    AX-->>UI: Reject promise
+    UI->>UI: extractApiError -> toast or inline alert
+  else Valid request
+    DEP-->>API: current_user + validated payload
+    API->>SVC: Business operation(db, current_user, payload)
+    SVC->>DB: SELECT/INSERT/UPDATE with user_id scope
+    opt AI, memory, or transcription
+      SVC->>EXT: Fixed configured endpoint + key
+      EXT-->>SVC: Structured result or typed error
+    end
+    SVC->>DB: Persist result, versions, audit, usage
+    DB-->>SVC: Saved rows
+    SVC-->>API: Dict or Pydantic response
+    API-->>AX: HTTP 2xx + JSON
+    AX-->>UI: Resolve response data
+    UI->>UI: setState / reload list / navigate
+  end

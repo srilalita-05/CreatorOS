@@ -54,6 +54,10 @@ services:
       HINDSIGHT_API_URL: http://hindsight:8888
       HINDSIGHT_API_KEY: ${HINDSIGHT_API_KEY:-}
       HINDSIGHT_BANK_ID_PREFIX: ${HINDSIGHT_BANK_ID_PREFIX:-creatoros}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      EDGE_TTS_DEFAULT_VOICE: ${EDGE_TTS_DEFAULT_VOICE:-en-US-AriaNeural}
+      AUDIO_EXPORT_DIR: /app/processed_clips/audio
+      VIDEO_EXPORT_DIR: /app/processed_clips/assembled
     volumes:
       - upload_data:/app/uploads
       - clip_data:/app/processed_clips

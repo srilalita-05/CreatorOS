@@ -1,0 +1,7037 @@
+{
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/agents/catalog",
+      "name": "List Agent Catalog",
+      "tags": [
+        "Multi-Agent System"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agents/orchestrate",
+      "name": "Run Orchestration",
+      "tags": [
+        "Multi-Agent System"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "OrchestratorRunRequest"
+      },
+      "responses": {
+        "200": "AgentRunResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agents/runs",
+      "name": "List Agent Runs",
+      "tags": [
+        "Multi-Agent System"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "array[AgentRunResponse]",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agents/runs/{run_id}",
+      "name": "Get Agent Run",
+      "tags": [
+        "Multi-Agent System"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "run_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "AgentRunResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/analytics/learn",
+      "name": "Run Performance Learning",
+      "tags": [
+        "Analytics & Learning"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "LearningTriggerRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analytics/overview",
+      "name": "Analytics Overview",
+      "tags": [
+        "Analytics & Learning"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/analytics/records",
+      "name": "Add Real Analytics Record",
+      "tags": [
+        "Analytics & Learning"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "CreateAnalyticsRecordRequest"
+      },
+      "responses": {
+        "201": "AnalyticsRecordResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "name": "Login",
+      "tags": [
+        "Authentication"
+      ],
+      "auth": "public",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UserLoginRequest"
+      },
+      "responses": {
+        "200": "TokenResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "name": "Logout",
+      "tags": [
+        "Authentication"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "LogoutResponse"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "name": "Me",
+      "tags": [
+        "Authentication"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "UserResponse"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "name": "Register",
+      "tags": [
+        "Authentication"
+      ],
+      "auth": "public",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UserRegisterRequest"
+      },
+      "responses": {
+        "201": "TokenResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/calendar",
+      "name": "List Schedule",
+      "tags": [
+        "Smart Content Calendar"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "start",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
+        },
+        {
+          "name": "end",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/calendar",
+      "name": "Create Schedule Entry",
+      "tags": [
+        "Smart Content Calendar"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "CreateScheduleRequest"
+      },
+      "responses": {
+        "201": "ScheduleResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/calendar/{schedule_id}",
+      "name": "Delete Schedule Entry",
+      "tags": [
+        "Smart Content Calendar"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "schedule_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/calendar/{schedule_id}",
+      "name": "Update Schedule Entry",
+      "tags": [
+        "Smart Content Calendar"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "schedule_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UpdateScheduleRequest"
+      },
+      "responses": {
+        "200": "ScheduleResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/content",
+      "name": "List Content Library",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
+        },
+        {
+          "name": "platform",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "type": "string | null"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "array[ContentItemResponse]",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/content",
+      "name": "Create Content Manual",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "CreateContentRequest"
+      },
+      "responses": {
+        "201": "ContentItemResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/content/generate",
+      "name": "Generate Content Package",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "GenerateContentRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/content/ideas",
+      "name": "List Ideas",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "array[ContentIdeaResponse]"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/content/ideas/generate",
+      "name": "Generate Ideas",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "GenerateIdeasRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/content/ideas/{idea_id}",
+      "name": "Update Idea Status",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "idea_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UpdateIdeaRequest"
+      },
+      "responses": {
+        "200": "ContentIdeaResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/content/learning/history",
+      "name": "Get Learning History",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "array[ContentFeedbackResponse]"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/content/{item_id}",
+      "name": "Delete Content Item",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/content/{item_id}",
+      "name": "Get Content Detail",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "ContentDetailResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/content/{item_id}",
+      "name": "Update Content Item",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UpdateContentRequest"
+      },
+      "responses": {
+        "200": "ContentItemResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/content/{item_id}/feedback",
+      "name": "Submit Content Feedback",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "ContentFeedbackRequest"
+      },
+      "responses": {
+        "200": "ContentFeedbackResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/content/{item_id}/regenerate-section",
+      "name": "Regenerate Content Section",
+      "tags": [
+        "Content Studio & Library"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "item_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "RegenerateSectionRequest"
+      },
+      "responses": {
+        "200": "ContentItemResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/dashboard",
+      "name": "Dashboard Overview",
+      "tags": [
+        "Dashboard"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "DashboardOverviewResponse"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/demo/info",
+      "name": "Demo Account Info",
+      "tags": [
+        "Hackathon Demo"
+      ],
+      "auth": "public",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/demo/login",
+      "name": "Login Demo Account",
+      "tags": [
+        "Hackathon Demo"
+      ],
+      "auth": "public",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "TokenResponse"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/demo/reset",
+      "name": "Reset Demo Account",
+      "tags": [
+        "Hackathon Demo"
+      ],
+      "auth": "demo only (is_demo)",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "TokenResponse"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "name": "Health Check",
+      "tags": [
+        "Health"
+      ],
+      "auth": "public",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/memory/bank",
+      "name": "Clear Bank",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/before-after-demo",
+      "name": "Run Before After Memory Demo",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "BeforeAfterDemoRequest"
+      },
+      "responses": {
+        "200": "BeforeAfterDemoResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/memory/gemini-status",
+      "name": "Gemini Status",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/memory/groq-status",
+      "name": "Groq Status",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/memory/inspect",
+      "name": "Inspect Memories",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/recall",
+      "name": "Recall Memory",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "MemoryRecallRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/reflect",
+      "name": "Reflect Memory",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "MemoryReflectRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/retain",
+      "name": "Retain Memory",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "MemoryRetainRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/memory/status",
+      "name": "Memory Status",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/memory/{memory_id}",
+      "name": "Curate Memory",
+      "tags": [
+        "Hindsight Memory & Gemini"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "memory_id",
+          "in": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "MemoryCurateRequest"
+      },
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/onboarding",
+      "name": "Fetch Onboarding",
+      "tags": [
+        "Onboarding"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "OnboardingResponse"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/onboarding",
+      "name": "Save Onboarding",
+      "tags": [
+        "Onboarding"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "OnboardingUpsertRequest"
+      },
+      "responses": {
+        "200": "OnboardingResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/video",
+      "name": "List Videos",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "array[UploadedVideoResponse]"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/video/capabilities",
+      "name": "Video Capabilities",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": null,
+      "responses": {
+        "200": "Successful Response"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/video/clips/{clip_id}",
+      "name": "Update Clip Boundaries",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "clip_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "UpdateClipRequest"
+      },
+      "responses": {
+        "200": "VideoClipResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/video/clips/{clip_id}/download",
+      "name": "Download Exported Clip",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "clip_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "Successful Response",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/video/clips/{clip_id}/export",
+      "name": "Export Clip",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "clip_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "VideoClipResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/video/transcript-import",
+      "name": "Import Timestamped Transcript",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "application/json",
+        "schema": "TranscriptImportRequest"
+      },
+      "responses": {
+        "201": "UploadedVideoResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/video/upload",
+      "name": "Upload Video",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [],
+      "body": {
+        "content_type": "multipart/form-data",
+        "schema": "Body_upload_video_api_v1_video_upload_post"
+      },
+      "responses": {
+        "201": "UploadedVideoResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/video/{video_id}",
+      "name": "Get Video",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": null,
+      "responses": {
+        "200": "UploadedVideoResponse",
+        "422": "HTTPValidationError"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/video/{video_id}/analyze",
+      "name": "Analyze Video For Clips",
+      "tags": [
+        "Video Intelligence"
+      ],
+      "auth": "JWT required",
+      "params": [
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "type": "integer"
+        }
+      ],
+      "body": {
+        "content_type": "application/json",
+        "schema": "AnalyzeVideoRequest"
+      },
+      "responses": {
+        "200": "UploadedVideoResponse",
+        "422": "HTTPValidationError"
+      }
+    }
+  ],
+  "schemas": {
+    "AgentMessageResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "step_order": {
+          "type": "integer",
+          "title": "Step Order"
+        },
+        "agent_name": {
+          "type": "string",
+          "title": "Agent Name"
+        },
+        "task_id": {
+          "type": "string",
+          "title": "Task Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "input_summary": {
+          "type": "string",
+          "title": "Input Summary"
+        },
+        "output_summary": {
+          "type": "string",
+          "title": "Output Summary"
+        },
+        "structured_output": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Structured Output"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Evidence Refs"
+        },
+        "validation_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Validation Warnings"
+        },
+        "next_recommended_action": {
+          "type": "string",
+          "title": "Next Recommended Action"
+        },
+        "model_used": {
+          "type": "string",
+          "title": "Model Used"
+        },
+        "tokens_used": {
+          "type": "integer",
+          "title": "Tokens Used"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "title": "Duration Ms"
+        },
+        "error_message": {
+          "type": "string",
+          "title": "Error Message"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "step_order",
+        "agent_name",
+        "task_id",
+        "status",
+        "input_summary",
+        "output_summary",
+        "structured_output",
+        "evidence_refs",
+        "validation_warnings",
+        "next_recommended_action",
+        "model_used",
+        "tokens_used",
+        "duration_ms",
+        "error_message",
+        "created_at"
+      ],
+      "title": "AgentMessageResponse"
+    },
+    "AgentRunResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "workflow_type": {
+          "type": "string",
+          "title": "Workflow Type"
+        },
+        "request_text": {
+          "type": "string",
+          "title": "Request Text"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "selected_agents": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Selected Agents"
+        },
+        "input_summary": {
+          "type": "string",
+          "title": "Input Summary"
+        },
+        "output_summary": {
+          "type": "string",
+          "title": "Output Summary"
+        },
+        "memory_operations": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array",
+          "title": "Memory Operations"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "total_duration_ms": {
+          "type": "integer",
+          "title": "Total Duration Ms"
+        },
+        "error_message": {
+          "type": "string",
+          "title": "Error Message"
+        },
+        "error_status_code": {
+          "type": "integer",
+          "title": "Error Status Code",
+          "default": 0
+        },
+        "final_output_json": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Final Output Json"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/components/schemas/AgentMessageResponse"
+          },
+          "type": "array",
+          "title": "Messages"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "workflow_type",
+        "request_text",
+        "status",
+        "selected_agents",
+        "input_summary",
+        "output_summary",
+        "memory_operations",
+        "memory_used_summary",
+        "total_duration_ms",
+        "error_message",
+        "final_output_json",
+        "created_at"
+      ],
+      "title": "AgentRunResponse"
+    },
+    "AnalyticsRecordResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "content_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Item Id"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "content_format": {
+          "type": "string",
+          "title": "Content Format"
+        },
+        "views": {
+          "type": "integer",
+          "title": "Views"
+        },
+        "likes": {
+          "type": "integer",
+          "title": "Likes"
+        },
+        "comments": {
+          "type": "integer",
+          "title": "Comments"
+        },
+        "shares": {
+          "type": "integer",
+          "title": "Shares"
+        },
+        "saves": {
+          "type": "integer",
+          "title": "Saves"
+        },
+        "watch_time_seconds": {
+          "type": "number",
+          "title": "Watch Time Seconds"
+        },
+        "ctr_percent": {
+          "type": "number",
+          "title": "Ctr Percent"
+        },
+        "recorded_date": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Recorded Date"
+        },
+        "is_sample_demo": {
+          "type": "boolean",
+          "title": "Is Sample Demo"
+        },
+        "notes": {
+          "type": "string",
+          "title": "Notes"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "content_item_id",
+        "platform",
+        "content_format",
+        "views",
+        "likes",
+        "comments",
+        "shares",
+        "saves",
+        "watch_time_seconds",
+        "ctr_percent",
+        "recorded_date",
+        "is_sample_demo",
+        "notes"
+      ],
+      "title": "AnalyticsRecordResponse"
+    },
+    "AnalyzeVideoRequest": {
+      "properties": {
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "AnalyzeVideoRequest"
+    },
+    "BeforeAfterDemoRequest": {
+      "properties": {
+        "topic_prompt": {
+          "type": "string",
+          "maxLength": 400,
+          "minLength": 5,
+          "title": "Topic Prompt",
+          "default": "Create an Instagram Reel idea about using AI tools effectively"
+        },
+        "feedback_text": {
+          "type": "string",
+          "maxLength": 600,
+          "minLength": 5,
+          "title": "Feedback Text",
+          "default": "I prefer Telugu-English explanations. Avoid overly technical introductions. Give practical examples for college students."
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "BeforeAfterDemoRequest"
+    },
+    "BeforeAfterDemoResponse": {
+      "properties": {
+        "session_1_baseline": {
+          "$ref": "#/components/schemas/BeforeAfterSessionOutput"
+        },
+        "feedback_stored": {
+          "type": "string",
+          "title": "Feedback Stored"
+        },
+        "hindsight_retain_synced": {
+          "type": "boolean",
+          "title": "Hindsight Retain Synced"
+        },
+        "hindsight_recall_synced": {
+          "type": "boolean",
+          "title": "Hindsight Recall Synced"
+        },
+        "recalled_memories": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Recalled Memories"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "session_2_adapted": {
+          "$ref": "#/components/schemas/BeforeAfterSessionOutput"
+        },
+        "what_changed_and_why": {
+          "type": "string",
+          "title": "What Changed And Why"
+        },
+        "hindsight_status_note": {
+          "type": "string",
+          "title": "Hindsight Status Note"
+        }
+      },
+      "type": "object",
+      "required": [
+        "session_1_baseline",
+        "feedback_stored",
+        "hindsight_retain_synced",
+        "hindsight_recall_synced",
+        "recalled_memories",
+        "memory_used_summary",
+        "session_2_adapted",
+        "what_changed_and_why",
+        "hindsight_status_note"
+      ],
+      "title": "BeforeAfterDemoResponse"
+    },
+    "BeforeAfterSessionOutput": {
+      "properties": {
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook"
+        },
+        "outline": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Outline"
+        },
+        "language_style": {
+          "type": "string",
+          "title": "Language Style"
+        },
+        "target_fit_reason": {
+          "type": "string",
+          "title": "Target Fit Reason"
+        },
+        "generation_source": {
+          "type": "string",
+          "title": "Generation Source"
+        }
+      },
+      "type": "object",
+      "required": [
+        "title",
+        "hook",
+        "outline",
+        "language_style",
+        "target_fit_reason",
+        "generation_source"
+      ],
+      "title": "BeforeAfterSessionOutput"
+    },
+    "Body_upload_video_api_v1_video_upload_post": {
+      "properties": {
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "language": {
+          "type": "string",
+          "title": "Language",
+          "default": "en"
+        },
+        "file": {
+          "type": "string",
+          "format": "binary",
+          "contentMediaType": "application/octet-stream",
+          "title": "File"
+        }
+      },
+      "type": "object",
+      "required": [
+        "title",
+        "file"
+      ],
+      "title": "Body_upload_video_api_v1_video_upload_post"
+    },
+    "ContentDetailResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "idea_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idea Id"
+        },
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Run Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "topic": {
+          "type": "string",
+          "title": "Topic"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "Content Type"
+        },
+        "language": {
+          "type": "string",
+          "title": "Language"
+        },
+        "tone": {
+          "type": "string",
+          "title": "Tone"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook"
+        },
+        "body": {
+          "type": "string",
+          "title": "Body"
+        },
+        "cta": {
+          "type": "string",
+          "title": "Cta"
+        },
+        "hashtags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Hashtags"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "contributing_agents": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Contributing Agents"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "generation_source": {
+          "type": "string",
+          "title": "Generation Source"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        },
+        "duplicate_warning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duplicate Warning"
+        },
+        "reuse_suggestion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reuse Suggestion"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/ContentVersionResponse"
+          },
+          "type": "array",
+          "title": "Versions"
+        },
+        "feedback_entries": {
+          "items": {
+            "$ref": "#/components/schemas/ContentFeedbackResponse"
+          },
+          "type": "array",
+          "title": "Feedback Entries"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "idea_id",
+        "agent_run_id",
+        "title",
+        "topic",
+        "platform",
+        "content_type",
+        "language",
+        "tone",
+        "hook",
+        "body",
+        "cta",
+        "hashtags",
+        "status",
+        "contributing_agents",
+        "memory_used_summary",
+        "generation_source",
+        "is_demo",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ContentDetailResponse"
+    },
+    "ContentFeedbackRequest": {
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "maximum": 5.0,
+          "minimum": 1.0,
+          "title": "Rating"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "edited",
+            "rejected"
+          ],
+          "title": "Verdict",
+          "default": "accepted"
+        },
+        "what_worked": {
+          "type": "string",
+          "maxLength": 1000,
+          "title": "What Worked",
+          "default": ""
+        },
+        "what_to_improve": {
+          "type": "string",
+          "maxLength": 1000,
+          "title": "What To Improve",
+          "default": ""
+        },
+        "directive_text": {
+          "type": "string",
+          "maxLength": 1000,
+          "title": "Directive Text",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "required": [
+        "rating"
+      ],
+      "title": "ContentFeedbackRequest"
+    },
+    "ContentFeedbackResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "content_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Item Id"
+        },
+        "rating": {
+          "type": "integer",
+          "title": "Rating"
+        },
+        "verdict": {
+          "type": "string",
+          "title": "Verdict"
+        },
+        "what_worked": {
+          "type": "string",
+          "title": "What Worked"
+        },
+        "what_to_improve": {
+          "type": "string",
+          "title": "What To Improve"
+        },
+        "directive_text": {
+          "type": "string",
+          "title": "Directive Text"
+        },
+        "learned_lesson": {
+          "type": "string",
+          "title": "Learned Lesson"
+        },
+        "retained_in_memory": {
+          "type": "boolean",
+          "title": "Retained In Memory"
+        },
+        "memory_status_note": {
+          "type": "string",
+          "title": "Memory Status Note"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "content_item_id",
+        "rating",
+        "verdict",
+        "what_worked",
+        "what_to_improve",
+        "directive_text",
+        "learned_lesson",
+        "retained_in_memory",
+        "memory_status_note",
+        "created_at"
+      ],
+      "title": "ContentFeedbackResponse"
+    },
+    "ContentIdeaResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "angle": {
+          "type": "string",
+          "title": "Angle"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "suggested_format": {
+          "type": "string",
+          "title": "Suggested Format"
+        },
+        "relevance_explanation": {
+          "type": "string",
+          "title": "Relevance Explanation"
+        },
+        "source_label": {
+          "type": "string",
+          "title": "Source Label"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "angle",
+        "platform",
+        "suggested_format",
+        "relevance_explanation",
+        "source_label",
+        "memory_used_summary",
+        "status",
+        "is_demo",
+        "created_at"
+      ],
+      "title": "ContentIdeaResponse"
+    },
+    "ContentItemResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "idea_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idea Id"
+        },
+        "agent_run_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Run Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "topic": {
+          "type": "string",
+          "title": "Topic"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "Content Type"
+        },
+        "language": {
+          "type": "string",
+          "title": "Language"
+        },
+        "tone": {
+          "type": "string",
+          "title": "Tone"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook"
+        },
+        "body": {
+          "type": "string",
+          "title": "Body"
+        },
+        "cta": {
+          "type": "string",
+          "title": "Cta"
+        },
+        "hashtags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Hashtags"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "contributing_agents": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Contributing Agents"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "generation_source": {
+          "type": "string",
+          "title": "Generation Source"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        },
+        "duplicate_warning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duplicate Warning"
+        },
+        "reuse_suggestion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reuse Suggestion"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "idea_id",
+        "agent_run_id",
+        "title",
+        "topic",
+        "platform",
+        "content_type",
+        "language",
+        "tone",
+        "hook",
+        "body",
+        "cta",
+        "hashtags",
+        "status",
+        "contributing_agents",
+        "memory_used_summary",
+        "generation_source",
+        "is_demo",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ContentItemResponse"
+    },
+    "ContentVersionResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "version_number": {
+          "type": "integer",
+          "title": "Version Number"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook"
+        },
+        "body": {
+          "type": "string",
+          "title": "Body"
+        },
+        "cta": {
+          "type": "string",
+          "title": "Cta"
+        },
+        "change_summary": {
+          "type": "string",
+          "title": "Change Summary"
+        },
+        "created_by_agent": {
+          "type": "string",
+          "title": "Created By Agent"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "version_number",
+        "title",
+        "hook",
+        "body",
+        "cta",
+        "change_summary",
+        "created_by_agent",
+        "created_at"
+      ],
+      "title": "ContentVersionResponse"
+    },
+    "CreateAnalyticsRecordRequest": {
+      "properties": {
+        "content_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Item Id"
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Platform"
+        },
+        "content_format": {
+          "type": "string",
+          "maxLength": 64,
+          "title": "Content Format",
+          "default": "Reel"
+        },
+        "views": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Views",
+          "default": 0
+        },
+        "likes": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Likes",
+          "default": 0
+        },
+        "comments": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Comments",
+          "default": 0
+        },
+        "shares": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Shares",
+          "default": 0
+        },
+        "saves": {
+          "type": "integer",
+          "minimum": 0.0,
+          "title": "Saves",
+          "default": 0
+        },
+        "watch_time_seconds": {
+          "type": "number",
+          "minimum": 0.0,
+          "title": "Watch Time Seconds",
+          "default": 0.0
+        },
+        "ctr_percent": {
+          "type": "number",
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Ctr Percent",
+          "default": 0.0
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "title": "Notes",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "required": [
+        "platform"
+      ],
+      "title": "CreateAnalyticsRecordRequest"
+    },
+    "CreateContentRequest": {
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 2,
+          "title": "Title"
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 255,
+          "title": "Topic",
+          "default": ""
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 40,
+          "title": "Platform",
+          "default": "Instagram"
+        },
+        "content_type": {
+          "type": "string",
+          "maxLength": 64,
+          "title": "Content Type",
+          "default": "reel_script"
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Language",
+          "default": "English"
+        },
+        "tone": {
+          "type": "string",
+          "maxLength": 120,
+          "title": "Tone",
+          "default": "Practical"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook",
+          "default": ""
+        },
+        "body": {
+          "type": "string",
+          "minLength": 3,
+          "title": "Body"
+        },
+        "cta": {
+          "type": "string",
+          "title": "Cta",
+          "default": ""
+        },
+        "hashtags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Hashtags"
+        }
+      },
+      "type": "object",
+      "required": [
+        "title",
+        "body"
+      ],
+      "title": "CreateContentRequest"
+    },
+    "CreateScheduleRequest": {
+      "properties": {
+        "content_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Item Id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 2,
+          "title": "Title"
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Platform"
+        },
+        "scheduled_for": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Scheduled For"
+        },
+        "lifecycle_status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "scheduled_internal",
+            "submitted_external",
+            "published_verified"
+          ],
+          "title": "Lifecycle Status",
+          "default": "scheduled_internal"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "title": "Notes",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "required": [
+        "title",
+        "platform",
+        "scheduled_for"
+      ],
+      "title": "CreateScheduleRequest"
+    },
+    "DashboardAgentRunItem": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "workflow_type": {
+          "type": "string",
+          "title": "Workflow Type"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "selected_agents": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Selected Agents"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "total_duration_ms": {
+          "type": "integer",
+          "title": "Total Duration Ms"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "workflow_type",
+        "status",
+        "selected_agents",
+        "memory_used_summary",
+        "total_duration_ms",
+        "created_at"
+      ],
+      "title": "DashboardAgentRunItem"
+    },
+    "DashboardContentSummary": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "content_type": {
+          "type": "string",
+          "title": "Content Type"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "generation_source": {
+          "type": "string",
+          "title": "Generation Source"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "platform",
+        "content_type",
+        "status",
+        "generation_source",
+        "is_demo",
+        "updated_at"
+      ],
+      "title": "DashboardContentSummary"
+    },
+    "DashboardIdeaItem": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "suggested_format": {
+          "type": "string",
+          "title": "Suggested Format"
+        },
+        "relevance_explanation": {
+          "type": "string",
+          "title": "Relevance Explanation"
+        },
+        "source_label": {
+          "type": "string",
+          "title": "Source Label"
+        },
+        "memory_used_summary": {
+          "type": "string",
+          "title": "Memory Used Summary"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "platform",
+        "suggested_format",
+        "relevance_explanation",
+        "source_label",
+        "memory_used_summary",
+        "status",
+        "created_at"
+      ],
+      "title": "DashboardIdeaItem"
+    },
+    "DashboardOverviewResponse": {
+      "properties": {
+        "user_full_name": {
+          "type": "string",
+          "title": "User Full Name"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "profile_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/DashboardProfileSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended_ideas": {
+          "items": {
+            "$ref": "#/components/schemas/DashboardIdeaItem"
+          },
+          "type": "array",
+          "title": "Recommended Ideas"
+        },
+        "upcoming_schedule": {
+          "items": {
+            "$ref": "#/components/schemas/DashboardScheduleItem"
+          },
+          "type": "array",
+          "title": "Upcoming Schedule"
+        },
+        "recent_agent_activity": {
+          "items": {
+            "$ref": "#/components/schemas/DashboardAgentRunItem"
+          },
+          "type": "array",
+          "title": "Recent Agent Activity"
+        },
+        "recent_content": {
+          "items": {
+            "$ref": "#/components/schemas/DashboardContentSummary"
+          },
+          "type": "array",
+          "title": "Recent Content"
+        },
+        "memory_status": {
+          "$ref": "#/components/schemas/MemoryStatusSummary"
+        },
+        "usage_summary": {
+          "$ref": "#/components/schemas/UsageSummary"
+        },
+        "integrations": {
+          "$ref": "#/components/schemas/IntegrationStatusSummary"
+        }
+      },
+      "type": "object",
+      "required": [
+        "user_full_name",
+        "is_demo",
+        "recommended_ideas",
+        "upcoming_schedule",
+        "recent_agent_activity",
+        "recent_content",
+        "memory_status",
+        "usage_summary",
+        "integrations"
+      ],
+      "title": "DashboardOverviewResponse"
+    },
+    "DashboardProfileSummary": {
+      "properties": {
+        "creator_name": {
+          "type": "string",
+          "title": "Creator Name"
+        },
+        "niche": {
+          "type": "string",
+          "title": "Niche"
+        },
+        "preferred_language": {
+          "type": "string",
+          "title": "Preferred Language"
+        },
+        "content_tone": {
+          "type": "string",
+          "title": "Content Tone"
+        },
+        "main_platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Main Platforms"
+        },
+        "growth_goals": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Growth Goals"
+        },
+        "posting_frequency": {
+          "type": "string",
+          "title": "Posting Frequency"
+        },
+        "onboarding_completed": {
+          "type": "boolean",
+          "title": "Onboarding Completed"
+        }
+      },
+      "type": "object",
+      "required": [
+        "creator_name",
+        "niche",
+        "preferred_language",
+        "content_tone",
+        "main_platforms",
+        "growth_goals",
+        "posting_frequency",
+        "onboarding_completed"
+      ],
+      "title": "DashboardProfileSummary"
+    },
+    "DashboardScheduleItem": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "scheduled_for": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Scheduled For"
+        },
+        "lifecycle_status": {
+          "type": "string",
+          "title": "Lifecycle Status"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "platform",
+        "scheduled_for",
+        "lifecycle_status",
+        "is_demo"
+      ],
+      "title": "DashboardScheduleItem"
+    },
+    "GenerateContentRequest": {
+      "properties": {
+        "topic": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 3,
+          "title": "Topic"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Platforms"
+        },
+        "content_format": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Content Format",
+          "default": "Reel Script"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tone"
+        },
+        "include_platform_adaptation": {
+          "type": "boolean",
+          "title": "Include Platform Adaptation",
+          "default": true
+        },
+        "idea_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Idea Id"
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "topic"
+      ],
+      "title": "GenerateContentRequest"
+    },
+    "GenerateIdeasRequest": {
+      "properties": {
+        "topic_focus": {
+          "type": "string",
+          "maxLength": 400,
+          "minLength": 3,
+          "title": "Topic Focus",
+          "default": "Weekly high-retention creator ideas"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Platforms"
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "GenerateIdeasRequest"
+    },
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array",
+          "title": "Detail"
+        }
+      },
+      "type": "object",
+      "title": "HTTPValidationError"
+    },
+    "IntegrationStatusSummary": {
+      "properties": {
+        "gemini_configured": {
+          "type": "boolean",
+          "title": "Gemini Configured"
+        },
+        "gemini_model": {
+          "type": "string",
+          "title": "Gemini Model"
+        },
+        "groq_configured": {
+          "type": "boolean",
+          "title": "Groq Configured"
+        },
+        "groq_model": {
+          "type": "string",
+          "title": "Groq Model"
+        },
+        "hindsight_configured": {
+          "type": "boolean",
+          "title": "Hindsight Configured"
+        },
+        "hindsight_connected": {
+          "type": "boolean",
+          "title": "Hindsight Connected"
+        },
+        "ffmpeg_available": {
+          "type": "boolean",
+          "title": "Ffmpeg Available"
+        }
+      },
+      "type": "object",
+      "required": [
+        "gemini_configured",
+        "gemini_model",
+        "groq_configured",
+        "groq_model",
+        "hindsight_configured",
+        "hindsight_connected",
+        "ffmpeg_available"
+      ],
+      "title": "IntegrationStatusSummary"
+    },
+    "LearningTriggerRequest": {
+      "properties": {
+        "question": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 5,
+          "title": "Question",
+          "default": "What content patterns work best and what should my strategy emphasize next week?"
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "LearningTriggerRequest"
+    },
+    "LogoutResponse": {
+      "properties": {
+        "message": {
+          "type": "string",
+          "title": "Message"
+        }
+      },
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "title": "LogoutResponse"
+    },
+    "MemoryCurateRequest": {
+      "properties": {
+        "new_text": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "New Text"
+        },
+        "invalidate": {
+          "type": "boolean",
+          "title": "Invalidate",
+          "default": false
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 255,
+          "title": "Reason",
+          "default": "Creator correction"
+        }
+      },
+      "type": "object",
+      "title": "MemoryCurateRequest"
+    },
+    "MemoryRecallRequest": {
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 2,
+          "title": "Query"
+        },
+        "budget": {
+          "type": "string",
+          "title": "Budget",
+          "default": "mid"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tags"
+        }
+      },
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "title": "MemoryRecallRequest"
+    },
+    "MemoryReflectRequest": {
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 500,
+          "minLength": 3,
+          "title": "Query"
+        },
+        "budget": {
+          "type": "string",
+          "title": "Budget",
+          "default": "mid"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "title": "MemoryReflectRequest"
+    },
+    "MemoryRetainRequest": {
+      "properties": {
+        "content": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Content"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 120,
+          "title": "Context",
+          "default": "creator_preference"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Tags"
+        },
+        "memory_kind": {
+          "type": "string",
+          "maxLength": 40,
+          "title": "Memory Kind",
+          "default": "stored_fact"
+        }
+      },
+      "type": "object",
+      "required": [
+        "content"
+      ],
+      "title": "MemoryRetainRequest"
+    },
+    "MemoryStatusSummary": {
+      "properties": {
+        "bank_id": {
+          "type": "string",
+          "title": "Bank Id"
+        },
+        "hindsight_configured": {
+          "type": "boolean",
+          "title": "Hindsight Configured"
+        },
+        "hindsight_connected": {
+          "type": "boolean",
+          "title": "Hindsight Connected"
+        },
+        "status_label": {
+          "type": "string",
+          "title": "Status Label"
+        },
+        "total_events_logged": {
+          "type": "integer",
+          "title": "Total Events Logged"
+        },
+        "synced_hindsight_events": {
+          "type": "integer",
+          "title": "Synced Hindsight Events"
+        },
+        "last_memory_summary": {
+          "type": "string",
+          "title": "Last Memory Summary"
+        },
+        "configuration_hint": {
+          "type": "string",
+          "title": "Configuration Hint"
+        }
+      },
+      "type": "object",
+      "required": [
+        "bank_id",
+        "hindsight_configured",
+        "hindsight_connected",
+        "status_label",
+        "total_events_logged",
+        "synced_hindsight_events",
+        "last_memory_summary",
+        "configuration_hint"
+      ],
+      "title": "MemoryStatusSummary"
+    },
+    "OnboardingResponse": {
+      "properties": {
+        "onboarding_completed": {
+          "type": "boolean",
+          "title": "Onboarding Completed"
+        },
+        "creator_name": {
+          "type": "string",
+          "title": "Creator Name"
+        },
+        "niche": {
+          "type": "string",
+          "title": "Niche"
+        },
+        "sub_niches": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Sub Niches"
+        },
+        "target_audience": {
+          "type": "string",
+          "title": "Target Audience"
+        },
+        "audience_age_range": {
+          "type": "string",
+          "title": "Audience Age Range"
+        },
+        "preferred_language": {
+          "type": "string",
+          "title": "Preferred Language"
+        },
+        "secondary_languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Secondary Languages"
+        },
+        "content_tone": {
+          "type": "string",
+          "title": "Content Tone"
+        },
+        "preferred_formats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Preferred Formats"
+        },
+        "main_platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Main Platforms"
+        },
+        "posting_frequency": {
+          "type": "string",
+          "title": "Posting Frequency"
+        },
+        "growth_goals": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Growth Goals"
+        },
+        "experience_level": {
+          "type": "string",
+          "title": "Experience Level"
+        },
+        "topics_to_avoid": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Topics To Avoid"
+        },
+        "inspiration_accounts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Inspiration Accounts"
+        },
+        "preferred_video_length": {
+          "type": "string",
+          "title": "Preferred Video Length"
+        },
+        "bio_summary": {
+          "type": "string",
+          "title": "Bio Summary"
+        },
+        "social_accounts": {
+          "items": {
+            "$ref": "#/components/schemas/SocialAccountResponse"
+          },
+          "type": "array",
+          "title": "Social Accounts"
+        },
+        "memory_sync_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Memory Sync Status"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "onboarding_completed",
+        "creator_name",
+        "niche",
+        "sub_niches",
+        "target_audience",
+        "audience_age_range",
+        "preferred_language",
+        "secondary_languages",
+        "content_tone",
+        "preferred_formats",
+        "main_platforms",
+        "posting_frequency",
+        "growth_goals",
+        "experience_level",
+        "topics_to_avoid",
+        "inspiration_accounts",
+        "preferred_video_length",
+        "bio_summary"
+      ],
+      "title": "OnboardingResponse"
+    },
+    "OnboardingUpsertRequest": {
+      "properties": {
+        "creator_name": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Creator Name"
+        },
+        "niche": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 2,
+          "title": "Niche"
+        },
+        "sub_niches": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Sub Niches"
+        },
+        "target_audience": {
+          "type": "string",
+          "maxLength": 1000,
+          "minLength": 2,
+          "title": "Target Audience"
+        },
+        "audience_age_range": {
+          "type": "string",
+          "maxLength": 64,
+          "title": "Audience Age Range",
+          "default": "18-30"
+        },
+        "preferred_language": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Preferred Language",
+          "default": "English"
+        },
+        "secondary_languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Secondary Languages"
+        },
+        "content_tone": {
+          "type": "string",
+          "maxLength": 120,
+          "title": "Content Tone",
+          "default": "Practical & engaging"
+        },
+        "preferred_formats": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Preferred Formats"
+        },
+        "main_platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Main Platforms"
+        },
+        "posting_frequency": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Posting Frequency",
+          "default": "3x per week"
+        },
+        "growth_goals": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Growth Goals"
+        },
+        "experience_level": {
+          "type": "string",
+          "maxLength": 64,
+          "title": "Experience Level",
+          "default": "intermediate"
+        },
+        "topics_to_avoid": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Topics To Avoid"
+        },
+        "inspiration_accounts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Inspiration Accounts"
+        },
+        "preferred_video_length": {
+          "type": "string",
+          "maxLength": 80,
+          "title": "Preferred Video Length",
+          "default": "45-90 seconds"
+        },
+        "bio_summary": {
+          "type": "string",
+          "maxLength": 2000,
+          "title": "Bio Summary",
+          "default": ""
+        },
+        "social_handles": {
+          "items": {
+            "$ref": "#/components/schemas/SocialAccountInput"
+          },
+          "type": "array",
+          "title": "Social Handles"
+        }
+      },
+      "type": "object",
+      "required": [
+        "creator_name",
+        "niche",
+        "target_audience",
+        "main_platforms"
+      ],
+      "title": "OnboardingUpsertRequest"
+    },
+    "OrchestratorRunRequest": {
+      "properties": {
+        "workflow_type": {
+          "type": "string",
+          "enum": [
+            "idea_discovery",
+            "script_generation",
+            "cross_platform_campaign",
+            "full_autonomous_pipeline",
+            "performance_learning"
+          ],
+          "title": "Workflow Type",
+          "default": "full_autonomous_pipeline"
+        },
+        "request_text": {
+          "type": "string",
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Request Text"
+        },
+        "target_platforms": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Target Platforms"
+        },
+        "content_format": {
+          "type": "string",
+          "title": "Content Format",
+          "default": "Reel Script"
+        },
+        "language_override": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language Override"
+        },
+        "tone_override": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tone Override"
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "request_text"
+      ],
+      "title": "OrchestratorRunRequest"
+    },
+    "RegenerateSectionRequest": {
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "hook",
+            "body",
+            "cta",
+            "hashtags"
+          ],
+          "title": "Section"
+        },
+        "instruction": {
+          "type": "string",
+          "maxLength": 400,
+          "title": "Instruction",
+          "default": "Make it sharper and better aligned with my audience"
+        },
+        "allow_preview_fallback": {
+          "type": "boolean",
+          "title": "Allow Preview Fallback",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "section"
+      ],
+      "title": "RegenerateSectionRequest"
+    },
+    "ScheduleResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "content_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Content Item Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "scheduled_for": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Scheduled For"
+        },
+        "lifecycle_status": {
+          "type": "string",
+          "title": "Lifecycle Status"
+        },
+        "notes": {
+          "type": "string",
+          "title": "Notes"
+        },
+        "external_post_id": {
+          "type": "string",
+          "title": "External Post Id"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Updated At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "content_item_id",
+        "title",
+        "platform",
+        "scheduled_for",
+        "lifecycle_status",
+        "notes",
+        "external_post_id",
+        "is_demo",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ScheduleResponse"
+    },
+    "SocialAccountInput": {
+      "properties": {
+        "platform": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Platform"
+        },
+        "handle": {
+          "type": "string",
+          "maxLength": 150,
+          "title": "Handle",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "required": [
+        "platform"
+      ],
+      "title": "SocialAccountInput"
+    },
+    "SocialAccountResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "handle": {
+          "type": "string",
+          "title": "Handle"
+        },
+        "connection_status": {
+          "type": "string",
+          "title": "Connection Status"
+        },
+        "is_primary": {
+          "type": "boolean",
+          "title": "Is Primary"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "platform",
+        "handle",
+        "connection_status",
+        "is_primary"
+      ],
+      "title": "SocialAccountResponse"
+    },
+    "TokenResponse": {
+      "properties": {
+        "access_token": {
+          "type": "string",
+          "title": "Access Token"
+        },
+        "token_type": {
+          "type": "string",
+          "title": "Token Type",
+          "default": "bearer"
+        },
+        "user": {
+          "$ref": "#/components/schemas/UserResponse"
+        }
+      },
+      "type": "object",
+      "required": [
+        "access_token",
+        "user"
+      ],
+      "title": "TokenResponse"
+    },
+    "TranscriptImportRequest": {
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 2,
+          "title": "Title"
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 40,
+          "title": "Language",
+          "default": "en"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/components/schemas/TranscriptSegmentSchema"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Segments"
+        }
+      },
+      "type": "object",
+      "required": [
+        "title",
+        "segments"
+      ],
+      "title": "TranscriptImportRequest"
+    },
+    "TranscriptSegmentSchema": {
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0.0,
+          "title": "Start"
+        },
+        "end": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "title": "End"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Text"
+        }
+      },
+      "type": "object",
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "title": "TranscriptSegmentSchema"
+    },
+    "UpdateClipRequest": {
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "start_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Start Seconds"
+        },
+        "end_seconds": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End Seconds"
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hook"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Caption"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Platform"
+        }
+      },
+      "type": "object",
+      "title": "UpdateClipRequest"
+    },
+    "UpdateContentRequest": {
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hook"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Body"
+        },
+        "cta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cta"
+        },
+        "hashtags": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hashtags"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "draft",
+                "approved",
+                "archived"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Status"
+        },
+        "change_summary": {
+          "type": "string",
+          "maxLength": 255,
+          "title": "Change Summary",
+          "default": "Edited in Content Studio"
+        }
+      },
+      "type": "object",
+      "title": "UpdateContentRequest"
+    },
+    "UpdateIdeaRequest": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "suggested",
+            "accepted",
+            "rejected",
+            "converted"
+          ],
+          "title": "Status"
+        },
+        "rejection_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 400
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rejection Reason"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "UpdateIdeaRequest"
+    },
+    "UpdateScheduleRequest": {
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 255,
+              "minLength": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Platform"
+        },
+        "scheduled_for": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scheduled For"
+        },
+        "lifecycle_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "planned",
+                "scheduled_internal",
+                "submitted_external",
+                "published_verified"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lifecycle Status"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Notes"
+        }
+      },
+      "type": "object",
+      "title": "UpdateScheduleRequest"
+    },
+    "UploadedVideoResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "original_filename": {
+          "type": "string",
+          "title": "Original Filename"
+        },
+        "mime_type": {
+          "type": "string",
+          "title": "Mime Type"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "title": "Size Bytes"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "title": "Duration Seconds"
+        },
+        "processing_status": {
+          "type": "string",
+          "title": "Processing Status"
+        },
+        "pipeline_notes": {
+          "type": "string",
+          "title": "Pipeline Notes"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        },
+        "transcript": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/VideoTranscriptResponse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clips": {
+          "items": {
+            "$ref": "#/components/schemas/VideoClipResponse"
+          },
+          "type": "array",
+          "title": "Clips"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "original_filename",
+        "mime_type",
+        "size_bytes",
+        "duration_seconds",
+        "processing_status",
+        "pipeline_notes",
+        "created_at"
+      ],
+      "title": "UploadedVideoResponse"
+    },
+    "UsageSummary": {
+      "properties": {
+        "plan_name": {
+          "type": "string",
+          "title": "Plan Name"
+        },
+        "monthly_ai_runs_used": {
+          "type": "integer",
+          "title": "Monthly Ai Runs Used"
+        },
+        "monthly_ai_runs_limit": {
+          "type": "integer",
+          "title": "Monthly Ai Runs Limit"
+        },
+        "tokens_used": {
+          "type": "integer",
+          "title": "Tokens Used"
+        },
+        "videos_processed": {
+          "type": "integer",
+          "title": "Videos Processed"
+        }
+      },
+      "type": "object",
+      "required": [
+        "plan_name",
+        "monthly_ai_runs_used",
+        "monthly_ai_runs_limit",
+        "tokens_used",
+        "videos_processed"
+      ],
+      "title": "UsageSummary"
+    },
+    "UserLoginRequest": {
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 3,
+          "title": "Email"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Password"
+        }
+      },
+      "type": "object",
+      "required": [
+        "email",
+        "password"
+      ],
+      "title": "UserLoginRequest"
+    },
+    "UserRegisterRequest": {
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 255,
+          "minLength": 5,
+          "title": "Email"
+        },
+        "full_name": {
+          "type": "string",
+          "maxLength": 150,
+          "minLength": 2,
+          "title": "Full Name"
+        },
+        "password": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 8,
+          "title": "Password"
+        }
+      },
+      "type": "object",
+      "required": [
+        "email",
+        "full_name",
+        "password"
+      ],
+      "title": "UserRegisterRequest"
+    },
+    "UserResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "email": {
+          "type": "string",
+          "title": "Email"
+        },
+        "full_name": {
+          "type": "string",
+          "title": "Full Name"
+        },
+        "is_active": {
+          "type": "boolean",
+          "title": "Is Active"
+        },
+        "is_demo": {
+          "type": "boolean",
+          "title": "Is Demo"
+        },
+        "onboarding_completed": {
+          "type": "boolean",
+          "title": "Onboarding Completed"
+        },
+        "plan_slug": {
+          "type": "string",
+          "title": "Plan Slug",
+          "default": "free"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "email",
+        "full_name",
+        "is_active",
+        "is_demo",
+        "onboarding_completed",
+        "created_at"
+      ],
+      "title": "UserResponse"
+    },
+    "ValidationError": {
+      "properties": {
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array",
+          "title": "Location"
+        },
+        "msg": {
+          "type": "string",
+          "title": "Message"
+        },
+        "type": {
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError"
+    },
+    "VideoClipResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "video_id": {
+          "type": "integer",
+          "title": "Video Id"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "start_seconds": {
+          "type": "number",
+          "title": "Start Seconds"
+        },
+        "end_seconds": {
+          "type": "number",
+          "title": "End Seconds"
+        },
+        "transcript_excerpt": {
+          "type": "string",
+          "title": "Transcript Excerpt"
+        },
+        "reason_selected": {
+          "type": "string",
+          "title": "Reason Selected"
+        },
+        "hook": {
+          "type": "string",
+          "title": "Hook"
+        },
+        "caption": {
+          "type": "string",
+          "title": "Caption"
+        },
+        "platform": {
+          "type": "string",
+          "title": "Platform"
+        },
+        "export_status": {
+          "type": "string",
+          "title": "Export Status"
+        },
+        "download_ready": {
+          "type": "boolean",
+          "title": "Download Ready",
+          "default": false
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "video_id",
+        "title",
+        "start_seconds",
+        "end_seconds",
+        "transcript_excerpt",
+        "reason_selected",
+        "hook",
+        "caption",
+        "platform",
+        "export_status",
+        "created_at"
+      ],
+      "title": "VideoClipResponse"
+    },
+    "VideoTranscriptResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "language": {
+          "type": "string",
+          "title": "Language"
+        },
+        "full_text": {
+          "type": "string",
+          "title": "Full Text"
+        },
+        "segments_json": {
+          "items": {
+            "$ref": "#/components/schemas/TranscriptSegmentSchema"
+          },
+          "type": "array",
+          "title": "Segments Json"
+        },
+        "transcription_source": {
+          "type": "string",
+          "title": "Transcription Source"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Created At"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "language",
+        "full_text",
+        "segments_json",
+        "transcription_source",
+        "created_at"
+      ],
+      "title": "VideoTranscriptResponse"
+    }
+  },
+  "tables": [
+    {
+      "name": "revoked_tokens",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "jti",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "revoked_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55803AB0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_revoked_tokens_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_revoked_tokens_jti",
+          "columns": [
+            "jti"
+          ],
+          "unique": true
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "subscription_plans",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "monthly_price_usd",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "monthly_ai_runs_limit",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "100",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "monthly_video_minutes_limit",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "60",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "features_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E55803690>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558038A0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_subscription_plans_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "UniqueConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "users",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": true,
+          "foreign_keys": []
+        },
+        {
+          "name": "full_name",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hashed_password",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_demo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "onboarding_completed",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "plan_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "subscription_plans.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558783B0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55878720>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_users_email",
+          "columns": [
+            "email"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_users_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "agent_runs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "workflow_type",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "request_text",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "pending",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "selected_agents",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E5574BE20>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "input_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_operations",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E5574BD70>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_used_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "total_duration_ms",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "final_output_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E5574BED0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55754040>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_agent_runs_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_agent_runs_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "content_ideas",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "angle",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Instagram",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "suggested_format",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Short Video / Reel",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "relevance_explanation",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "source_label",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "ai_generated_suggestions",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_used_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "suggested",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_demo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E557571C0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_content_ideas_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_ideas_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "creator_preferences",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": true,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "preferred_language",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "English",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "secondary_languages",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55802090>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "content_tone",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Practical & engaging",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "preferred_formats",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55801D20>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "main_platforms",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E558021F0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "posting_frequency",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "3x per week",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "growth_goals",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55801FE0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "topics_to_avoid",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55802140>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "inspiration_accounts",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55802350>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "preferred_video_length",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "45-90 seconds",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "extra_directives",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E558024B0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55802400>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_creator_preferences_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_creator_preferences_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": true
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "creator_profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": true,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "creator_name",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "niche",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "sub_niches",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55801640>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "target_audience",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "audience_age_range",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "18-30",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "experience_level",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "intermediate",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "bio_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558016F0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558017A0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_creator_profiles_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_creator_profiles_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "memory_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "bank_id",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "operation",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hindsight_synced",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_kind",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "stored_fact",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "external_memory_id",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "query_or_context",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E55755010>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55755380>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_memory_events_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_memory_events_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_memory_events_bank_id",
+          "columns": [
+            "bank_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "social_accounts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "handle",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "connection_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "planned_only",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_primary",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E55802F00>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55802E50>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_social_accounts_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_social_accounts_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "uploaded_videos",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "original_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "safe_filename",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "file_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "mime_type",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "video/mp4",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "size_bytes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "duration_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "processing_status",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "uploaded",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "pipeline_notes",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558790C0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_uploaded_videos_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_uploaded_videos_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "usage_records",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "plan_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "subscription_plans.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "action_type",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "units",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "1",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "model_name",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E55756770>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E557568D0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_usage_records_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_usage_records_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "agent_messages",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "agent_run_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "agent_runs.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "step_order",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "agent_name",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "task_id",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "completed",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "input_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "output_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "structured_output",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function dict at 0x0000020E55754510>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "evidence_refs",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E557547D0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "validation_warnings",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E557549E0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "next_recommended_action",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "model_used",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "tokens_used",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "duration_ms",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55754930>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_agent_messages_agent_run_id",
+          "columns": [
+            "agent_run_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_agent_messages_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_agent_messages_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "content_items",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "idea_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "content_ideas.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "agent_run_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "agent_runs.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "topic",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Instagram",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "content_type",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "reel_script",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "language",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "English",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "tone",
+          "type": "VARCHAR(120)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Practical",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hook",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "cta",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hashtags",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55757AB0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "draft",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "contributing_agents",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55757A00>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_used_summary",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "generation_source",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "groq_llm",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_demo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55757B60>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55757E20>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_content_items_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_items_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "video_clips",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "video_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "uploaded_videos.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "start_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "end_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "transcript_excerpt",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "reason_selected",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hook",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "caption",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Instagram Reels",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "clip_file_path",
+          "type": "VARCHAR(512)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "export_status",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "suggested",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55879D20>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_video_clips_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_video_clips_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_video_clips_video_id",
+          "columns": [
+            "video_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "video_transcripts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "video_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": true,
+          "foreign_keys": [
+            {
+              "target": "uploaded_videos.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "language",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "en",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "full_text",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "segments_json",
+          "type": "JSON",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function list at 0x0000020E55879430>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "transcription_source",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "user_provided_transcript",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558797A0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_video_transcripts_video_id",
+          "columns": [
+            "video_id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_video_transcripts_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_video_transcripts_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    },
+    {
+      "name": "analytics_records",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "content_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "content_items.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "content_format",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Reel",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "views",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "likes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "comments",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "shares",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "saves",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "watch_time_seconds",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "ctr_percent",
+          "type": "FLOAT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "0.0",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "recorded_date",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E557561F0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_sample_demo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "True",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_analytics_records_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_analytics_records_content_item_id",
+          "columns": [
+            "content_item_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_analytics_records_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "content_feedback",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "content_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "content_items.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "rating",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "verdict",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "edited",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "what_worked",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "what_to_improve",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "directive_text",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "learned_lesson",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "retained_in_memory",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "memory_status_note",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55800D50>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_content_feedback_content_item_id",
+          "columns": [
+            "content_item_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_feedback_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_feedback_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "content_schedules",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "content_item_id",
+          "type": "INTEGER",
+          "nullable": true,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "content_items.id",
+              "ondelete": "SET NULL"
+            }
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "platform",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "scheduled_for",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "lifecycle_status",
+          "type": "VARCHAR(40)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "planned",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "notes",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "external_post_id",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "is_demo",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "primary_key": false,
+          "default": "False",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55755A60>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E55755B10>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_content_schedules_content_item_id",
+          "columns": [
+            "content_item_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_schedules_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_schedules_scheduled_for",
+          "columns": [
+            "scheduled_for"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_schedules_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "PrimaryKeyConstraint",
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint"
+      ]
+    },
+    {
+      "name": "content_versions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": true,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "user_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "users.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "content_item_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": true,
+          "unique": null,
+          "foreign_keys": [
+            {
+              "target": "content_items.id",
+              "ondelete": "CASCADE"
+            }
+          ]
+        },
+        {
+          "name": "version_number",
+          "type": "INTEGER",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "hook",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": null,
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "cta",
+          "type": "TEXT",
+          "nullable": false,
+          "primary_key": false,
+          "default": "",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "change_summary",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "Saved edit",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_by_agent",
+          "type": "VARCHAR(80)",
+          "nullable": false,
+          "primary_key": false,
+          "default": "user",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "nullable": false,
+          "primary_key": false,
+          "default": "<function utcnow at 0x0000020E558003B0>",
+          "index": null,
+          "unique": null,
+          "foreign_keys": []
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ix_content_versions_id",
+          "columns": [
+            "id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_versions_user_id",
+          "columns": [
+            "user_id"
+          ],
+          "unique": false
+        },
+        {
+          "name": "ix_content_versions_content_item_id",
+          "columns": [
+            "content_item_id"
+          ],
+          "unique": false
+        }
+      ],
+      "constraints": [
+        "ForeignKeyConstraint",
+        "ForeignKeyConstraint",
+        "PrimaryKeyConstraint"
+      ]
+    }
+  ],
+  "local_sqlite_tables": [
+    "agent_messages",
+    "agent_runs",
+    "alembic_version",
+    "analytics_records",
+    "content_feedback",
+    "content_ideas",
+    "content_items",
+    "content_schedules",
+    "content_versions",
+    "creator_preferences",
+    "creator_profiles",
+    "memory_events",
+    "revoked_tokens",
+    "social_accounts",
+    "subscription_plans",
+    "uploaded_videos",
+    "usage_records",
+    "users",
+    "video_clips",
+    "video_transcripts"
+  ]
+}

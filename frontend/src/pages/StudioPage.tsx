@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Check,
   Lightbulb,
@@ -8,9 +9,11 @@ import {
   Sparkles,
   ThumbsDown,
   ThumbsUp,
+  Video,
   Wand2,
 } from 'lucide-react'
 import { AgentPipelineGraph } from '../components/AgentPipelineGraph'
+import { AudioNarrationPanel } from '../components/AudioNarrationPanel'
 import { MemoryUsedBadge } from '../components/MemoryUsedBadge'
 import { useToast } from '../contexts/ToastContext'
 import { apiClient, extractApiError } from '../services/api'
@@ -21,6 +24,7 @@ const FORMATS = ['Reel Script', 'YouTube Outline', 'LinkedIn Post', 'X Thread', 
 
 export function StudioPage() {
   const { showToast } = useToast()
+  const navigate = useNavigate()
 
   const [topic, setTopic] = useState('')
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([
@@ -536,7 +540,27 @@ export function StudioPage() {
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
                   Approve Content
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/video?contentId=${activeItem.id}&tab=producer`)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-xs font-semibold text-indigo-100 hover:bg-indigo-500/25"
+                >
+                  <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                  Produce Video with Stock Footage
+                </button>
               </div>
+
+              <AudioNarrationPanel
+                key={activeItem.id}
+                compact
+                contentItemId={activeItem.id}
+                initialTitle={editTitle}
+                initialText={[editHook, editBody, editCta]
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .join('\n\n')}
+                preferredLanguageHint={activeItem.language}
+              />
             </div>
           </div>
 

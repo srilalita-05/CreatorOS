@@ -1,0 +1,80 @@
+erDiagram
+  USERS ||--o{ AGENT_RUNS : "user_id (CASCADE)"
+  AGENT_RUNS ||--o{ AGENT_MESSAGES : "agent_run_id (CASCADE)"
+  USERS ||--o{ AGENT_MESSAGES : "user_id (CASCADE)"
+  USERS ||--o{ MEMORY_EVENTS : "user_id (CASCADE)"
+  USERS ||--o{ UPLOADED_VIDEOS : "user_id (CASCADE)"
+  UPLOADED_VIDEOS ||--o| VIDEO_TRANSCRIPTS : "video_id unique (CASCADE)"
+  UPLOADED_VIDEOS ||--o{ VIDEO_CLIPS : "video_id (CASCADE)"
+  USERS ||--o{ VIDEO_TRANSCRIPTS : "user_id (CASCADE)"
+  USERS ||--o{ VIDEO_CLIPS : "user_id (CASCADE)"
+  USERS ||--o{ CONTENT_SCHEDULES : "user_id (CASCADE)"
+  CONTENT_ITEMS |o--o{ CONTENT_SCHEDULES : "content_item_id (SET NULL)"
+  USERS ||--o{ ANALYTICS_RECORDS : "user_id (CASCADE)"
+  CONTENT_ITEMS |o--o{ ANALYTICS_RECORDS : "content_item_id (SET NULL)"
+  USERS ||--o{ CONTENT_ITEMS : "user_id (CASCADE)"
+  AGENT_RUNS |o--o{ CONTENT_ITEMS : "agent_run_id (SET NULL)"
+  USERS ||--o{ REVOKED_TOKENS : "logical only, via JWT subject"
+
+  AGENT_RUNS {
+    int id PK
+    int user_id FK
+    string workflow_type
+    string status
+    json selected_agents
+  }
+  AGENT_MESSAGES {
+    int id PK
+    int user_id FK
+    int agent_run_id FK
+    int step_order
+    string agent_name
+    json structured_output
+  }
+  MEMORY_EVENTS {
+    int id PK
+    int user_id FK
+    string bank_id
+    string operation
+    bool hindsight_synced
+  }
+  UPLOADED_VIDEOS {
+    int id PK
+    int user_id FK
+    string title
+    string processing_status
+  }
+  VIDEO_TRANSCRIPTS {
+    int id PK
+    int user_id FK
+    int video_id FK,UK
+    json segments_json
+    string transcription_source
+  }
+  VIDEO_CLIPS {
+    int id PK
+    int user_id FK
+    int video_id FK
+    float start_seconds
+    float end_seconds
+    string export_status
+  }
+  CONTENT_SCHEDULES {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    string lifecycle_status
+    datetime scheduled_for
+  }
+  ANALYTICS_RECORDS {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    string platform
+    bool is_sample_demo
+  }
+  REVOKED_TOKENS {
+    int id PK
+    string jti UK
+    datetime expires_at
+  }

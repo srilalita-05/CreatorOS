@@ -1,0 +1,18 @@
+flowchart TB
+  subgraph Browser["Browser"]
+    UI["React pages"] --> LS["localStorage: access JWT"]
+    UI --> AX["Axios request interceptor<br/>adds Authorization: Bearer JWT"]
+  end
+
+  AX --> EDGE["nginx (Docker) or Vite proxy (dev)"]
+  EDGE --> MW["FastAPI: CORS allowlist,<br/>generic 500 handler, HTTPException"]
+  MW --> AUTHN["get_current_user<br/>verify HS256 JWT, jti not revoked, user active"]
+  AUTHN --> RL["Sliding-window rate limit on selected routes only<br/>auth register/login, demo, and AI routes (not logout)"]
+  RL --> VAL["Pydantic v2 validation<br/>bounded strings, enums, Query limits"]
+  VAL --> OWN["Ownership filter:<br/>user_id == current_user.id on every query"]
+  OWN --> BIZ["Business services and orchestrator"]
+  BIZ --> PRIV["SecretRedactingFilter on logs<br/>sanitize_memory_text before retain"]
+  BIZ --> DB[("Relational DB")]
+  BIZ --> HS["Hindsight bank<br/>prefix_user_{id}"]
+  BIZ --> EXT["Gemini / Groq called only from backend"]
+  BIZ --> FS["Uploads and clips<br/>UUID names, outside web root"]

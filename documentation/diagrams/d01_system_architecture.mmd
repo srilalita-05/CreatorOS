@@ -1,0 +1,41 @@
+flowchart LR
+  subgraph Client["Browser"]
+    SPA["React 19 SPA<br/>TypeScript, Vite, Tailwind"]
+  end
+
+  subgraph Edge["Web entry"]
+    NGX["nginx :3000 (Docker)<br/>static SPA + /api proxy"]
+    VITE["Vite dev server :5173<br/>local dev + /api proxy"]
+  end
+
+  subgraph Backend["FastAPI backend :8000"]
+    ROUTES["11 route modules<br/>prefix /api/v1"]
+    SEC["Security core<br/>bcrypt, JWT, jti revocation, rate limit"]
+    ORCH["CreatorOrchestrator<br/>6 workflows, 8 agents"]
+    HSM["HindsightMemoryService<br/>per-user bank"]
+    VID["Video service<br/>upload, FFmpeg, transcripts"]
+    ORM["SQLAlchemy 2.0 models"]
+  end
+
+  DB[("PostgreSQL 18<br/>or SQLite fallback")]
+  HS["Hindsight server :8888<br/>API; UI :9999"]
+  GEM["Google Gemini API<br/>structured generation"]
+  GROQ["Groq Whisper API<br/>optional transcription"]
+  FF["FFmpeg / ffprobe<br/>host or backend container"]
+
+  SPA -->|"JSON + Bearer JWT"| NGX
+  SPA -.->|"dev proxy /api"| VITE
+  NGX --> ROUTES
+  VITE --> ROUTES
+  ROUTES --> SEC
+  ROUTES --> ORCH
+  ROUTES --> HSM
+  ROUTES --> VID
+  ROUTES --> ORM
+  ORM --> DB
+  ORCH --> GEM
+  ORCH --> HSM
+  VID --> FF
+  VID --> GROQ
+  HSM --> HS
+  HS -->|"same Postgres, schema hindsight"| DB

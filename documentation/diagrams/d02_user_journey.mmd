@@ -1,0 +1,28 @@
+flowchart TD
+  A["Open application"] --> B{"Valid saved JWT in localStorage?"}
+  B -- "Yes" --> C["AuthContext calls GET /auth/me"]
+  C --> D{"Token valid and not revoked?"}
+  D -- "Yes" --> E["Load protected page"]
+  D -- "No" --> F["Clear token; redirect /auth"]
+  B -- "No" --> F
+  F --> G{"Choose entry path"}
+  G -- "Register" --> H["POST /auth/register"]
+  G -- "Sign in" --> I["POST /auth/login"]
+  G -- "Launch Demo" --> J["POST /demo/login"]
+  H --> K{"onboarding_completed?"}
+  I --> K
+  J --> L["Dashboard"]
+  K -- "No" --> M["4-step onboarding wizard"]
+  M --> N["PUT /onboarding<br/>DB profile + Hindsight retain"]
+  N --> L
+  K -- "Yes" --> L
+  L --> O["Workspace modules"]
+  O --> P["Studio: ideas, generation, edits, feedback"]
+  O --> Q["Hindsight Memory: inspect, proof, retain/recall/reflect"]
+  O --> R["Agent Control Center: run workflows, read traces"]
+  O --> S["Video Intelligence: upload/transcript, clips, export"]
+  O --> T["Library, Calendar, Growth and Learning"]
+  P --> U["Feedback stored in DB + Hindsight"]
+  U --> O
+  O --> V["Sign Out: POST /auth/logout revokes JWT"]
+  V --> F

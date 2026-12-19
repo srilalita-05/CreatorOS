@@ -35,4 +35,6 @@ async def health_check(db: Session = Depends(get_db)):
         "hindsight_url": hs_health.api_url,
         "hindsight_message": hs_health.message,
         "ffmpeg_available": is_ffmpeg_available(),
+        "edge_tts_available": True,
+        "pexels_configured": bool(settings.PEXELS_API_KEY.strip()),
     }

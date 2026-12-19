@@ -1,0 +1,38 @@
+sequenceDiagram
+  actor U as User
+  participant SPA as React SPA
+  participant API as FastAPI auth routes
+  participant SEC as Security core
+  participant DB as Relational DB
+
+  U->>SPA: Enter email and password
+  SPA->>API: POST /api/v1/auth/login
+  API->>SEC: verify_password(plain, bcrypt hash)
+  SEC->>DB: SELECT users by normalized email
+  DB-->>SEC: user row or none
+  alt Credentials valid and account active
+    SEC-->>API: user
+    API->>SEC: create_access_token (sub, jti, iat, exp)
+    SEC-->>API: HS256 JWT
+    API-->>SPA: 200 {access_token, token_type, user}
+    SPA->>SPA: localStorage["creatoros_access_token"] = JWT
+  else Invalid email or password
+    API-->>SPA: 401 Invalid email or password
+  end
+
+  Note over SPA,API: Every protected call sends Authorization: Bearer JWT
+  SPA->>API: GET /api/v1/dashboard
+  API->>SEC: get_current_user
+  SEC->>DB: decode JWT, check revoked_tokens by jti, load User
+  alt Valid, not revoked, user active
+    DB-->>SEC: user
+    API-->>SPA: 200 dashboard data
+  else Missing, expired, revoked, or bad signature
+    API-->>SPA: 401 Unauthorized
+  end
+
+  U->>SPA: Click Sign Out
+  SPA->>API: POST /api/v1/auth/logout (Bearer JWT)
+  API->>DB: INSERT revoked_tokens(jti, expires_at), delete expired rows
+  API-->>SPA: 200 {message}
+  SPA->>SPA: remove token, user = null, navigate /auth

@@ -215,6 +215,8 @@ export interface IntegrationStatusSummary {
   hindsight_configured: boolean
   hindsight_connected: boolean
   ffmpeg_available: boolean
+  edge_tts_available?: boolean
+  pexels_configured?: boolean
 }
 
 export interface DashboardOverviewResponse {
@@ -366,4 +368,104 @@ export interface AnalyticsOverviewResponse {
     retained_in_memory: boolean
     created_at: string
   }>
+}
+
+export interface TTSVoiceInfo {
+  short_name: string
+  friendly_name: string
+  locale: string
+  language: string
+  gender: string
+  personalities: string[]
+}
+
+export interface GeneratedAudioItem {
+  id: number
+  content_item_id: number | null
+  title: string
+  source_text: string
+  voice: string
+  language: string
+  rate: string
+  pitch: string
+  mime_type: string
+  size_bytes: number
+  duration_seconds: number
+  status: string
+  error_message: string
+  audio_ready: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface StockVideoClipItem {
+  provider: 'pexels'
+  external_id: string
+  title: string
+  thumbnail_url: string
+  preview_url: string
+  download_url: string
+  duration: number
+  width: number
+  height: number
+  aspect_ratio: string
+  author_name: string
+  author_url: string
+  source_url: string
+  attribution_text: string
+  scene_label: string
+}
+
+export interface StockVideoSearchResponse {
+  provider: string
+  query: string
+  page: number
+  per_page: number
+  total_results: number
+  rate_limit_remaining: number | null
+  rate_limit_reset: number | null
+  results: StockVideoClipItem[]
+}
+
+export interface SceneSuggestion {
+  scene_number: number
+  scene_text: string
+  search_query: string
+  mood_or_visual: string
+}
+
+export interface ExtractScenesResponse {
+  scenes: SceneSuggestion[]
+  extraction_source: string
+}
+
+export interface VideoStudioCapabilities {
+  ffmpeg_available: boolean
+  edge_tts_available: boolean
+  pexels_configured: boolean
+  max_stock_clip_mb: number
+  aspect_ratios: Array<'9:16' | '16:9' | '1:1'>
+  transitions: Array<'crossfade' | 'none'>
+}
+
+export interface VideoProjectItem {
+  id: number
+  content_item_id: number | null
+  audio_id: number | null
+  title: string
+  script_text: string
+  aspect_ratio: '9:16' | '16:9' | '1:1'
+  transition_style: 'crossfade' | 'none'
+  selected_clips: StockVideoClipItem[]
+  status: 'draft' | 'queued' | 'downloading_clips' | 'rendering' | 'completed' | 'failed'
+  progress_percent: number
+  progress_message: string
+  output_ready: boolean
+  output_duration_seconds: number
+  output_size_bytes: number
+  attribution_summary: string
+  error_message: string
+  audio: GeneratedAudioItem | null
+  created_at: string
+  updated_at: string
 }

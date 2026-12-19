@@ -1,0 +1,33 @@
+flowchart TD
+  A["Creator chooses an input path"] --> B["Upload video/audio file"]
+  A --> C["Import timestamped transcript"]
+  B --> D["Read in 1 MB chunks; reject over MAX_UPLOAD_MB with 413"]
+  D --> E["Validate extension, MIME prefix, non-empty<br/>store with UUID filename"]
+  E --> F["ffprobe duration when FFmpeg is available"]
+  F --> G{"FFmpeg available?"}
+  G -- "No" --> H["processing_status = unavailable_ffmpeg"]
+  G -- "Yes" --> I["Extract MP3, or reuse mp3/wav/m4a"]
+  I --> J{"GROQ_API_KEY configured?"}
+  J -- "No" --> K["processing_status = uploaded"]
+  J -- "Yes" --> L["Groq Whisper verbose_json with segment timestamps"]
+  L --> M{"Transcription succeeds?"}
+  M -- "Yes" --> N["VideoTranscript source=groq_whisper<br/>processing_status = transcript_ready"]
+  M -- "No" --> O["processing_status = failed"]
+  H --> P["UploadedVideo + UsageRecord video_process"]
+  K --> P
+  N --> P
+  O --> P
+
+  C --> Q["Validate end > start for every segment"]
+  Q --> R["UploadedVideo + VideoTranscript source=user_provided_transcript<br/>file_path is empty"]
+  R --> P
+
+  P --> S["POST /video/id/analyze"]
+  S --> T{"Transcript segments exist?"}
+  T -- "No" --> U["400 No timestamped transcript"]
+  T -- "Yes" --> V["Orchestrator video_repurposing:<br/>CreatorIntelligence -> VideoIntelligence -> BrandVoice"]
+  V --> W["VideoIntelligenceAgent clamps times to transcript range<br/>route replaces old clips, VideoClip status suggested"]
+  W --> X["PATCH clip bounds: end > start and <= duration + 0.5<br/>recompute excerpt; reset export status"]
+  X --> Y["POST clip export: needs source file AND FFmpeg"]
+  Y -- "Success" --> Z["ready_for_download -> GET download"]
+  Y -- "Failure" --> AA["422 ffmpeg_unavailable or failed"]

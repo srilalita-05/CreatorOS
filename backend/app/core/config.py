@@ -50,10 +50,25 @@ class Settings(BaseSettings):
     MAX_UPLOAD_MB: int = 100
     UPLOAD_DIR: str = str(BACKEND_DIR / "uploads")
     CLIP_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips")
+    AUDIO_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips" / "audio")
+    VIDEO_EXPORT_DIR: str = str(BACKEND_DIR / "processed_clips" / "assembled")
     FFMPEG_PATH: str = "ffmpeg"
+    FFPROBE_PATH: str = "ffprobe"
+
+    # --- Microsoft Edge TTS Narration ---
+    EDGE_TTS_DEFAULT_VOICE: str = "en-US-AriaNeural"
+    EDGE_TTS_MAX_CHARS: int = 15000
+    EDGE_TTS_TIMEOUT_SECONDS: float = 45.0
+
+    # --- Stock Video Search (Pexels Video API) ---
+    PEXELS_API_KEY: str = ""
+    PEXELS_API_BASE_URL: str = "https://api.pexels.com/videos"
+    PEXELS_TIMEOUT_SECONDS: float = 20.0
+    MAX_STOCK_CLIP_MB: int = 80
 
     RATE_LIMIT_AUTH_PER_MINUTE: int = 30
     RATE_LIMIT_AI_PER_MINUTE: int = 30
+    RATE_LIMIT_MEDIA_PER_MINUTE: int = 60
 
     @model_validator(mode="after")
     def _validate_production_secret(self):

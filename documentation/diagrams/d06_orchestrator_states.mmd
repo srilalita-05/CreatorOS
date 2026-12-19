@@ -1,0 +1,21 @@
+stateDiagram-v2
+  [*] --> pending: AgentRun created
+  pending --> needs_review: no profile AND request shorter than 10 chars
+  pending --> running: start workflow
+  running --> running: recall, optional reflect, run agent, persist AgentMessage
+  running --> failed: an agent returns failed (error_status_code preserved)
+  running --> needs_review: an agent returns needs_review, or BrandVoice approved=false
+  running --> completed: all selected agents complete
+  completed --> [*]
+  needs_review --> [*]
+  failed --> [*]
+
+  note right of running
+    Selected agents come from WORKFLOW_PIPELINES:
+    idea_discovery: 3
+    script_generation: 3
+    cross_platform_campaign: 4
+    full_autonomous_pipeline: 6
+    video_repurposing: 3
+    performance_learning: 2
+  end note

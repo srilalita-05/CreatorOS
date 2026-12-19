@@ -8,7 +8,11 @@ from uuid import uuid4
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import settings
-from app.services.dashboard_service import is_ffmpeg_available
+from app.services.dashboard_service import (
+    is_ffmpeg_available,
+    resolve_ffmpeg_binary,
+    resolve_ffprobe_binary,
+)
 
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm", ".mp3", ".wav", ".m4a"}
 ALLOWED_MIME_PREFIXES = ("video/", "audio/")
@@ -49,14 +53,15 @@ def validate_and_store_upload(file: UploadFile, content_bytes: bytes) -> Tuple[s
 
 
 async def probe_duration_seconds(file_path: Path) -> float:
-    if not is_ffmpeg_available():
+    ffprobe_bin = resolve_ffprobe_binary()
+    if not ffprobe_bin:
         return 0.0
 
     def _run_probe() -> float:
         try:
             proc = subprocess.run(
                 [
-                    "ffprobe",
+                    ffprobe_bin,
                     "-v",
                     "error",
                     "-show_entries",
@@ -80,7 +85,8 @@ async def probe_duration_seconds(file_path: Path) -> float:
 
 
 async def extract_audio_mp3(video_path: Path) -> Optional[Path]:
-    if not is_ffmpeg_available():
+    ffmpeg_bin = resolve_ffmpeg_binary()
+    if not ffmpeg_bin:
         return None
     if video_path.suffix.lower() in {".mp3", ".wav", ".m4a"}:
         return video_path
@@ -90,7 +96,7 @@ async def extract_audio_mp3(video_path: Path) -> Optional[Path]:
     def _extract() -> Optional[Path]:
         proc = subprocess.run(
             [
-                settings.FFMPEG_PATH,
+                ffmpeg_bin,
                 "-y",
                 "-i",
                 str(video_path),
@@ -118,7 +124,8 @@ async def export_video_clip(
     start_seconds: float,
     end_seconds: float,
 ) -> Tuple[bool, str, Optional[Path]]:
-    if not is_ffmpeg_available():
+    ffmpeg_bin = resolve_ffmpeg_binary()
+    if not ffmpeg_bin:
         return (
             False,
             "FFmpeg binary is not installed on this host. Cannot trim or download video clips; use the timestamped clip script and EDL export.",
@@ -138,7 +145,7 @@ async def export_video_clip(
     def _trim() -> Tuple[bool, str]:
         proc = subprocess.run(
             [
-                settings.FFMPEG_PATH,
+                ffmpeg_bin,
                 "-y",
                 "-ss",
                 f"{start_seconds:.2f}",

@@ -1,0 +1,18 @@
+flowchart TD
+  A["Prepare .env (copy .env.example)"] --> B{"Run mode"}
+  B -- "Local development" --> C["Create backend virtualenv<br/>pip install -r requirements.txt"]
+  C --> D["alembic upgrade head<br/>SQLite or PostgreSQL"]
+  D --> E["uvicorn app.main:app --reload --port 8000"]
+  E --> F["Lifespan: create upload/clip dirs<br/>Base.metadata.create_all<br/>ensure_default_plans"]
+  F --> G["Optional: run Hindsight server<br/>Docker or Cloud; set HINDSIGHT_API_URL"]
+  E --> H["cd frontend; npm install; npm run dev :5173"]
+  H --> I["Open http://localhost:5173"]
+  G --> I
+  B -- "Docker Compose" --> J["docker compose up --build -d"]
+  J --> K["postgres starts and becomes healthy"]
+  K --> L["hindsight starts (needs postgres healthy)<br/>backend starts (needs postgres healthy)"]
+  L --> M["backend command: alembic upgrade head<br/>then uvicorn 0.0.0.0:8000"]
+  M --> N["frontend nginx starts after backend container starts"]
+  N --> O["Open http://localhost:3000<br/>API proxy /api -> backend:8000"]
+  O --> P["Verify /api/v1/health<br/>(and /docs)"]
+  I --> P

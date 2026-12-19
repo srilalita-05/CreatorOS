@@ -1,0 +1,21 @@
+flowchart TD
+  A["Creator enters topic, platforms, format, optional overrides"] --> B["POST /api/v1/content/generate"]
+  B --> C{"include_platform_adaptation AND platforms > 1?"}
+  C -- "Yes" --> D["workflow = cross_platform_campaign"]
+  C -- "No" --> E["workflow = script_generation"]
+  D --> F["Orchestrator creates AgentRun: pending"]
+  E --> F
+  F --> G["status = running; Hindsight recall"]
+  G --> H["Selected agents run in order:<br/>CreatorIntelligence -> ScriptWriter -><br/>PlatformAdaptation (if selected) -> BrandVoice"]
+  H --> I{"Any agent failed?"}
+  I -- "Yes" --> J["AgentRun failed; HTTP error with upstream status"]
+  I -- "No" --> K["Retain work summary in Hindsight"]
+  K --> L["Save script ContentItem + version 1<br/>plus one ContentItem per platform package + version 1"]
+  L --> M["200 items, brand_voice, agent_run"]
+  M --> N["Studio shows tabs, MemoryUsedBadge, AgentPipelineGraph"]
+  N --> O["Creator edits, regenerates a section, saves draft, or approves"]
+  O --> P["PATCH /content/id adds a new ContentVersion"]
+  N --> Q["Creator submits rating + directive"]
+  Q --> R["ContentFeedback row + Hindsight retain"]
+  R --> S["Next generation: recall returns the lesson<br/>ScriptWriter and BrandVoice adapt"]
+  S --> F

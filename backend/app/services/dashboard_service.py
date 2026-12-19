@@ -1,5 +1,8 @@
+import os
+from pathlib import Path
 import shutil
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -24,8 +27,39 @@ from app.schemas.dashboard import (
 )
 
 
+def resolve_ffmpeg_binary() -> Optional[str]:
+    configured = (settings.FFMPEG_PATH or "ffmpeg").strip()
+    found = shutil.which(configured)
+    if found:
+        return found
+    if os.name == "nt" and configured.lower() in ("ffmpeg", "ffmpeg.exe"):
+        local_app = os.environ.get("LOCALAPPDATA", "")
+        if local_app:
+            winget_root = Path(local_app) / "Microsoft" / "WinGet" / "Packages"
+            if winget_root.exists():
+                for candidate in winget_root.glob("Gyan.FFmpeg*/*/bin/ffmpeg.exe"):
+                    if candidate.is_file():
+                        return str(candidate)
+    return None
+
+
+def resolve_ffprobe_binary() -> Optional[str]:
+    configured = (getattr(settings, "FFPROBE_PATH", "") or "ffprobe").strip()
+    found = shutil.which(configured)
+    if found:
+        return found
+    ffmpeg_bin = resolve_ffmpeg_binary()
+    if ffmpeg_bin:
+        sibling = Path(ffmpeg_bin).with_name(
+            "ffprobe.exe" if ffmpeg_bin.lower().endswith(".exe") else "ffprobe"
+        )
+        if sibling.is_file():
+            return str(sibling)
+    return None
+
+
 def is_ffmpeg_available() -> bool:
-    return shutil.which(settings.FFMPEG_PATH) is not None
+    return resolve_ffmpeg_binary() is not None
 
 
 def get_dashboard_overview(
@@ -151,6 +185,8 @@ def get_dashboard_overview(
         hindsight_configured=hindsight_configured,
         hindsight_connected=hindsight_connected,
         ffmpeg_available=is_ffmpeg_available(),
+        edge_tts_available=True,
+        pexels_configured=bool(settings.PEXELS_API_KEY.strip()),
     )
 
     return DashboardOverviewResponse(

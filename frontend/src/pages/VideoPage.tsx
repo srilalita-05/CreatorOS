@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertCircle, Download, Film, Scissors, Sparkles, Upload } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { AlertCircle, Download, Film, Scissors, Sparkles, Upload, Video } from 'lucide-react'
+import { VideoProducerStudio } from '../components/VideoProducerStudio'
 import { useToast } from '../contexts/ToastContext'
-import { apiClient, extractApiError, TOKEN_STORAGE_KEY } from '../services/api'
+import { apiClient, downloadAuthorizedFile, extractApiError } from '../services/api'
 import type { UploadedVideoItem, VideoClipItem } from '../types/api'
 
 interface Capabilities {
@@ -14,6 +16,19 @@ interface Capabilities {
 
 export function VideoPage() {
   const { showToast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const contentIdParam = searchParams.get('contentId')
+  const parsedContentId = contentIdParam ? Number(contentIdParam) : null
+  const initialContentId = parsedContentId && !Number.isNaN(parsedContentId) ? parsedContentId : null
+  const activeTab: 'producer' | 'repurpose' =
+    searchParams.get('tab') === 'repurpose' ? 'repurpose' : 'producer'
+
+  const setTab = (tab: 'producer' | 'repurpose') => {
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', tab)
+    setSearchParams(next, { replace: true })
+  }
+
   const [caps, setCaps] = useState<Capabilities | null>(null)
   const [videos, setVideos] = useState<UploadedVideoItem[]>([])
   const [selectedVideo, setSelectedVideo] = useState<UploadedVideoItem | null>(null)
@@ -177,22 +192,11 @@ export function VideoPage() {
   }
 
   const handleDownloadClip = async (clipId: number) => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY)
-    const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-    const resp = await fetch(`${base}/video/clips/${clipId}/download`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-    if (!resp.ok) {
+    try {
+      await downloadAuthorizedFile(`/video/clips/${clipId}/download`, `creatoros_clip_${clipId}.mp4`)
+    } catch {
       showToast('Exported clip file is not ready for download.', 'error')
-      return
     }
-    const blob = await resp.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `creatoros_clip_${clipId}.mp4`
-    a.click()
-    URL.revokeObjectURL(url)
   }
 
   return (
@@ -201,20 +205,56 @@ export function VideoPage() {
         <div>
           <h1 className="text-2xl font-bold text-white sm:text-3xl">Video Intelligence Studio</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Repurpose long-form videos into short-form clips grounded strictly in verified transcript timestamps.
+            Produce narrated stock videos from scripts with Edge TTS &amp; Pexels, or repurpose long-form videos into clips.
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-          <input
-            type="checkbox"
-            checked={allowFallback}
-            onChange={(e) => setAllowFallback(e.target.checked)}
-            className="accent-indigo-500"
-          />
-          Offline preview fallback
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl border border-slate-700/80 bg-slate-900/70 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setTab('producer')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+                activeTab === 'producer'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+              AI Video Producer
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('repurpose')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+                activeTab === 'repurpose'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+              Repurpose Video
+            </button>
+          </div>
+
+          {activeTab === 'repurpose' && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={allowFallback}
+                onChange={(e) => setAllowFallback(e.target.checked)}
+                className="accent-indigo-500"
+              />
+              Offline preview fallback
+            </label>
+          )}
+        </div>
       </div>
+
+      {activeTab === 'producer' ? (
+        <VideoProducerStudio initialContentId={initialContentId} />
+      ) : (
+        <>
 
       {/* Capability Banner */}
       {caps && (
@@ -383,6 +423,8 @@ export function VideoPage() {
             </div>
           )}
         </section>
+      )}
+        </>
       )}
     </div>
   )

@@ -1,0 +1,83 @@
+erDiagram
+  SUBSCRIPTION_PLANS ||--o{ USERS : "plan_id (SET NULL)"
+  USERS ||--o| CREATOR_PROFILES : "user_id unique (CASCADE)"
+  USERS ||--o| CREATOR_PREFERENCES : "user_id unique (CASCADE)"
+  USERS ||--o{ SOCIAL_ACCOUNTS : "user_id (CASCADE)"
+  USERS ||--o{ CONTENT_IDEAS : "user_id (CASCADE)"
+  USERS ||--o{ CONTENT_ITEMS : "user_id (CASCADE)"
+  CONTENT_IDEAS |o--o{ CONTENT_ITEMS : "idea_id (SET NULL)"
+  CONTENT_ITEMS ||--o{ CONTENT_VERSIONS : "content_item_id (CASCADE)"
+  CONTENT_ITEMS ||--o{ CONTENT_FEEDBACK : "content_item_id (CASCADE)"
+  USERS ||--o{ CONTENT_FEEDBACK : "user_id (CASCADE)"
+  USERS ||--o{ USAGE_RECORDS : "user_id (CASCADE)"
+  SUBSCRIPTION_PLANS |o--o{ USAGE_RECORDS : "plan_id (SET NULL)"
+
+  SUBSCRIPTION_PLANS {
+    int id PK
+    string slug UK
+    string name
+  }
+  USERS {
+    int id PK
+    string email UK
+    string hashed_password
+    int plan_id FK
+    bool is_demo
+    bool onboarding_completed
+  }
+  CREATOR_PROFILES {
+    int id PK
+    int user_id FK,UK
+    string creator_name
+    string niche
+    json sub_niches
+  }
+  CREATOR_PREFERENCES {
+    int id PK
+    int user_id FK,UK
+    string preferred_language
+    json main_platforms
+    json topics_to_avoid
+  }
+  SOCIAL_ACCOUNTS {
+    int id PK
+    int user_id FK
+    string platform
+    string connection_status
+  }
+  CONTENT_IDEAS {
+    int id PK
+    int user_id FK
+    string title
+    string status
+  }
+  CONTENT_ITEMS {
+    int id PK
+    int user_id FK
+    int idea_id FK
+    int agent_run_id FK
+    string title
+    string platform
+    string status
+    string generation_source
+  }
+  CONTENT_VERSIONS {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    int version_number
+  }
+  CONTENT_FEEDBACK {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    int rating
+    bool retained_in_memory
+  }
+  USAGE_RECORDS {
+    int id PK
+    int user_id FK
+    int plan_id FK
+    string action_type
+    int units
+  }

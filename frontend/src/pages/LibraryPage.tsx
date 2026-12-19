@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, Archive, CalendarPlus, Check, History, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive, CalendarPlus, Check, History, Search, Trash2, Video } from 'lucide-react'
 import { MemoryUsedBadge } from '../components/MemoryUsedBadge'
 import { useToast } from '../contexts/ToastContext'
 import { apiClient, extractApiError } from '../services/api'
@@ -220,6 +220,14 @@ export function LibraryPage() {
                   >
                     <CalendarPlus className="h-3 w-3" aria-hidden="true" />
                     Schedule
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/video?contentId=${item.id}&tab=producer`)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/35 bg-indigo-500/15 px-2.5 py-1 text-[11px] text-indigo-200 hover:bg-indigo-500/25"
+                  >
+                    <Video className="h-3 w-3" aria-hidden="true" />
+                    Produce Video
                   </button>
                   <button
                     type="button"

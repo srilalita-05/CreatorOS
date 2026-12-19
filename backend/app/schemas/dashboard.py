@@ -84,6 +84,8 @@ class IntegrationStatusSummary(BaseModel):
     hindsight_configured: bool
     hindsight_connected: bool
     ffmpeg_available: bool
+    edge_tts_available: bool = True
+    pexels_configured: bool = False
 
 
 class DashboardOverviewResponse(BaseModel):

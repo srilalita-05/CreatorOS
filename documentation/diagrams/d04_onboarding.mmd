@@ -1,0 +1,14 @@
+flowchart TD
+  A["Open /onboarding"] --> B["GET /onboarding"]
+  B --> C{"Existing profile and preferences?"}
+  C -- "Yes, 200" --> D["Prefill all fields and social handles"]
+  C -- "No, 404" --> E["First-time defaults"]
+  D --> F["4-step form<br/>1 Identity, 2 Voice, 3 Platforms, 4 Guardrails"]
+  E --> F
+  F --> G{"Client validation:<br/>creator name, niche, audience, 1+ platform"}
+  G -- "Missing" --> H["Toast error; stay on form"]
+  G -- "Valid" --> I["PUT /onboarding with JSON payload"]
+  I --> J["Hindsight retain_memory<br/>sanitize credentials; log MemoryEvent"]
+  J --> K["Upsert creator_profiles + creator_preferences<br/>sync social_accounts; set onboarding_completed"]
+  K --> L["200 OnboardingResponse + memory_sync_status"]
+  L --> M["AuthContext.refreshUser; navigate /dashboard"]

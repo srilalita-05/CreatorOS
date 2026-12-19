@@ -35,3 +35,37 @@ export function extractApiError(err: unknown, fallback = 'Request failed'): stri
   if (err instanceof Error) return err.message
   return fallback
 }
+
+export async function fetchAuthorizedBlobUrl(apiPath: string): Promise<string> {
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY)
+  const normalizedPath = apiPath.startsWith('/') ? apiPath : `/${apiPath}`
+  const resp = await fetch(`${BASE_URL}${normalizedPath}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!resp.ok) {
+    let message = `Request failed (${resp.status})`
+    try {
+      const data = (await resp.json()) as { detail?: unknown }
+      if (typeof data?.detail === 'string') message = data.detail
+    } catch {
+      // ignore non-JSON body
+    }
+    throw new Error(message)
+  }
+  const blob = await resp.blob()
+  return URL.createObjectURL(blob)
+}
+
+export async function downloadAuthorizedFile(apiPath: string, filename: string): Promise<void> {
+  const objectUrl = await fetchAuthorizedBlobUrl(apiPath)
+  try {
+    const a = document.createElement('a')
+    a.href = objectUrl
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
