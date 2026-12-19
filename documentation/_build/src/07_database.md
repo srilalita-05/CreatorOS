@@ -2,7 +2,7 @@
 
 This chapter documents the relational schema created by the SQLAlchemy models and Alembic migrations. The column lists are generated directly from the live SQLAlchemy metadata in `facts.json`; the purpose text and key-column notes come from a manual review of the models, routes, and services. No application table is omitted.
 
-**Summary.** 19 mapped application tables plus Alembic's `alembic_version` table (20 tables in the inspected SQLite file). SQLite enables `PRAGMA foreign_keys=ON` on every connection, so the declared cascade and nulling rules apply in both SQLite and PostgreSQL. CreatorOS uses application-level ownership checks (`user_id` filters), not database row-level security.
+**Summary.** 21 mapped application tables plus Alembic's `alembic_version` table (22 tables in the inspected SQLite file). SQLite enables `PRAGMA foreign_keys=ON` on every connection, so the declared cascade and nulling rules apply in both SQLite and PostgreSQL. CreatorOS uses application-level ownership checks (`user_id` filters), not database row-level security.
 
 ![Core workspace ER diagram](diagrams/d08_er_core.png)
 
@@ -27,9 +27,11 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 | Content, versions, feedback, and planning | `content_versions` | Immutable snapshots of a content item's title, hook, body, CTA, change summary, and author. | Per user and per content item. |
 | Content, versions, feedback, and planning | `content_feedback` | Stores creator judgement on content: rating, verdict, what worked, what to improve, directive, derived lesson, and whether the lesson was retained in Hindsight. | Per user; optionally linked to a content item. |
 | Content, versions, feedback, and planning | `content_schedules` | Internal editorial calendar entries. | Per user. |
-| Video pipeline | `uploaded_videos` | Stores metadata for uploaded media sessions and transcript-only sessions: title, original and safe filenames, file path, MIME type, size, duration, processing status, and pipeline notes. | Per user. |
-| Video pipeline | `video_transcripts` | Stores one transcript per video session: language, full text, timestamped JSON segments, and transcription source (Groq Whisper or user-provided). | Per user and per video. |
-| Video pipeline | `video_clips` | Stores suggested repurposing clips: title, start/end times, transcript excerpt, selection reason, hook, caption, target platform, export status, and exported file path. | Per user and per video. |
+| Video, audio narration, and assembled-video pipeline | `uploaded_videos` | Stores metadata for uploaded media sessions and transcript-only sessions: title, original and safe filenames, file path, MIME type, size, duration, processing status, and pipeline notes. | Per user. |
+| Video, audio narration, and assembled-video pipeline | `video_transcripts` | Stores one transcript per video session: language, full text, timestamped JSON segments, and transcription source (Groq Whisper or user-provided). | Per user and per video. |
+| Video, audio narration, and assembled-video pipeline | `video_clips` | Stores suggested repurposing clips: title, start/end times, transcript excerpt, selection reason, hook, caption, target platform, export status, and exported file path. | Per user and per video. |
+| Video, audio narration, and assembled-video pipeline | `generated_audio` | Stores Edge TTS narration records created from Studio scripts or free text: title, source text, voice, language, rate, pitch, output file path, size, duration, status, and error message. | Per user; optionally linked to a `content_items` row. |
+| Video, audio narration, and assembled-video pipeline | `video_projects` | Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata. | Per user; optionally linked to a content item and narration audio row. |
 | Agents, analytics, usage, and memory audit | `agent_runs` | One row per orchestrator execution, including manual Control Center runs and runs launched by content, idea, video, and analytics routes. | Per user. |
 | Agents, analytics, usage, and memory audit | `agent_messages` | Ordered per-agent trace for each run: step order, agent, task ID, status, input/output summaries, structured output, evidence/memory references, validation warnings, recommended next action, model used, tokens, duration, and error. | Per user and per agent run. |
 | Agents, analytics, usage, and memory audit | `analytics_records` | Manually logged or demo-seeded performance metrics per platform and format: views, likes, comments, shares, saves, watch time, CTR, recorded date, sample flag, and notes. | Per user; optionally linked to a content item. |
@@ -103,7 +105,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `expires_at` — Token expiry copied from the JWT. Used to delete expired revocation rows during logout.
 - `revoked_at` — Time the logout revocation row was written (UTC default function).
 
-**Indexes.** `ix_revoked_tokens_id` on (id); `ix_revoked_tokens_jti` on (jti) UNIQUE.
+**Indexes.** `ix_revoked_tokens_jti` on (jti) UNIQUE; `ix_revoked_tokens_id` on (id).
 
 **Notes.** Added by Alembic migration `9c1f2a7b3d4e` (revision after the initial schema). It is the 19th mapped table; older documentation that says 18 models does not count it.
 
@@ -164,7 +166,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `target_audience` — Required text describing the intended viewer.
 - `experience_level` — Creator experience label such as beginner/intermediate/advanced; defaults to `intermediate` in the schema.
 
-**Indexes.** `ix_creator_profiles_user_id` on (user_id) UNIQUE; `ix_creator_profiles_id` on (id).
+**Indexes.** `ix_creator_profiles_id` on (id); `ix_creator_profiles_user_id` on (user_id) UNIQUE.
 
 **Notes.** Onboarding upserts this row in place. There is no separate delete endpoint; it is removed only with the user or demo reset.
 
@@ -267,7 +269,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `memory_used_summary` — Snapshot of the memory summary from the generating run.
 - `is_demo` — Marks seeded demo ideas.
 
-**Indexes.** `ix_content_ideas_id` on (id); `ix_content_ideas_user_id` on (user_id).
+**Indexes.** `ix_content_ideas_user_id` on (user_id); `ix_content_ideas_id` on (id).
 
 **Notes.** No delete endpoint exists for ideas. `content_items.idea_id` is set to null if an idea is ever removed by other means (for example, cascade delete of the user).
 
@@ -313,7 +315,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `memory_used_summary` — Memory explanation copied from the generating run.
 - `is_demo` — Marks seeded demo content.
 
-**Indexes.** `ix_content_items_id` on (id); `ix_content_items_user_id` on (user_id).
+**Indexes.** `ix_content_items_user_id` on (user_id); `ix_content_items_id` on (id).
 
 **Notes.** Delete cascades `content_versions` and `content_feedback`; `content_schedules.content_item_id` and `analytics_records.content_item_id` become null.
 
@@ -345,7 +347,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `created_by_agent` — Author label: `user`, `ScriptWriterAgent`, `PlatformAdaptationAgent`, or `user` for manual creation and PATCH.
 - `body` — Snapshot of the item body at this version. Hashtags are not part of the version snapshot columns.
 
-**Indexes.** `ix_content_versions_id` on (id); `ix_content_versions_user_id` on (user_id); `ix_content_versions_content_item_id` on (content_item_id).
+**Indexes.** `ix_content_versions_content_item_id` on (content_item_id); `ix_content_versions_id` on (id); `ix_content_versions_user_id` on (user_id).
 
 **Notes.** Versions are presented newest first in Library detail and can be returned by `GET /content/{id}`.
 
@@ -379,7 +381,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `retained_in_memory` — True only when the Hindsight retain result reported sync. Local fallback recall does not require this flag.
 - `memory_status_note` — Bank ID on sync or the Hindsight error text on failure, as returned to the creator.
 
-**Indexes.** `ix_content_feedback_content_item_id` on (content_item_id); `ix_content_feedback_user_id` on (user_id); `ix_content_feedback_id` on (id).
+**Indexes.** `ix_content_feedback_user_id` on (user_id); `ix_content_feedback_id` on (id); `ix_content_feedback_content_item_id` on (content_item_id).
 
 **Notes.** The local fallback uses the latest four feedback rows for the user, ordered by creation time. Feedback cascades when its linked content item is deleted; feedback without an item remains until user deletion.
 
@@ -416,7 +418,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 **Notes.** No scheduled job processes calendar entries. They are purely planning records.
 
-### Video pipeline
+### Video, audio narration, and assembled-video pipeline
 
 #### 8.3.12 `uploaded_videos`
 
@@ -518,9 +520,92 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 **Notes.** `download_ready` is derived at serialization time: status is `ready_for_download`, a file path exists, and the file exists on disk. There is no API to return the path directly.
 
+#### 8.3.15 `generated_audio`
+
+**Purpose.** Stores Edge TTS narration records created from Studio scripts or free text: title, source text, voice, language, rate, pitch, output file path, size, duration, status, and error message.
+
+**Owner and scope.** Per user; optionally linked to a `content_items` row.
+
+| Column | Type | Null | Default | Key / relationship |
+|---|---|---|---|---|
+| `id` | `INTEGER` | NO | — | PK |
+| `user_id` | `INTEGER` | NO | — | FK → `users.id` (CASCADE) |
+| `content_item_id` | `INTEGER` | YES | — | FK → `content_items.id` (SET NULL); noted below |
+| `title` | `VARCHAR(255)` | NO | — | — |
+| `source_text` | `TEXT` | NO | — | noted below |
+| `voice` | `VARCHAR(120)` | NO | — | noted below |
+| `language` | `VARCHAR(80)` | NO | `en-US` | noted below |
+| `rate` | `VARCHAR(24)` | NO | `+0%` | — |
+| `pitch` | `VARCHAR(24)` | NO | `+0Hz` | — |
+| `file_path` | `VARCHAR(512)` | NO | empty string | noted below |
+| `safe_filename` | `VARCHAR(255)` | NO | empty string | — |
+| `mime_type` | `VARCHAR(80)` | NO | `audio/mpeg` | — |
+| `size_bytes` | `INTEGER` | NO | `0` | — |
+| `duration_seconds` | `FLOAT` | NO | `0.0` | noted below |
+| `status` | `VARCHAR(40)` | NO | `ready` | noted below |
+| `error_message` | `TEXT` | NO | empty string | — |
+| `created_at` | `DATETIME` | NO | `utcnow()` | — |
+| `updated_at` | `DATETIME` | NO | `utcnow()` | — |
+
+**Key column notes.**
+
+- `content_item_id` — Optional FK to `content_items.id` (`SET NULL`). Set when narration is generated from a saved content item; direct text narration leaves it null.
+- `source_text` — Full narration script sent to Edge TTS; capped by `EDGE_TTS_MAX_CHARS` (15,000).
+- `voice` — Selected Edge TTS short name (for example `en-US-AriaNeural`).
+- `language` — Human-readable language label derived from the selected voice metadata (for example `English (United States)`), not a locale code.
+- `file_path` — Server-side MP3 path under `AUDIO_EXPORT_DIR` (`processed_clips/audio` by default). Never returned directly; file streaming uses `/audio/{id}/file`.
+- `status` — `ready` after successful synthesis; the model comment also allows `failed`, but failures generally raise before a row is created or updated.
+- `duration_seconds` — Probed with ffprobe when available; otherwise the Edge TTS word/sentence boundary estimate or 0.0.
+
+**Indexes.** `ix_generated_audio_content_item_id` on (content_item_id); `ix_generated_audio_id` on (id); `ix_generated_audio_user_id` on (user_id).
+
+**Notes.** Deleting audio via `DELETE /audio/{id}` removes the MP3 from disk and sets any linked `video_projects.audio_id` to null. Regenerating replaces the file and deletes the old MP3. A project deletion never deletes audio; an audio deletion does not delete the project.
+
+#### 8.3.16 `video_projects`
+
+**Purpose.** Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata.
+
+**Owner and scope.** Per user; optionally linked to a content item and narration audio row.
+
+| Column | Type | Null | Default | Key / relationship |
+|---|---|---|---|---|
+| `id` | `INTEGER` | NO | — | PK |
+| `user_id` | `INTEGER` | NO | — | FK → `users.id` (CASCADE) |
+| `content_item_id` | `INTEGER` | YES | — | FK → `content_items.id` (SET NULL); noted below |
+| `audio_id` | `INTEGER` | YES | — | FK → `generated_audio.id` (SET NULL); noted below |
+| `title` | `VARCHAR(255)` | NO | — | — |
+| `script_text` | `TEXT` | NO | empty string | — |
+| `aspect_ratio` | `VARCHAR(20)` | NO | `9:16` | — |
+| `transition_style` | `VARCHAR(32)` | NO | `crossfade` | — |
+| `selected_clips_json` | `JSON` | NO | `[]` | noted below |
+| `status` | `VARCHAR(40)` | NO | `draft` | noted below |
+| `progress_percent` | `INTEGER` | NO | `0` | — |
+| `progress_message` | `VARCHAR(255)` | NO | empty string | — |
+| `output_file_path` | `VARCHAR(512)` | NO | empty string | noted below |
+| `output_safe_filename` | `VARCHAR(255)` | NO | empty string | — |
+| `output_duration_seconds` | `FLOAT` | NO | `0.0` | — |
+| `output_size_bytes` | `INTEGER` | NO | `0` | — |
+| `attribution_summary` | `TEXT` | NO | empty string | noted below |
+| `error_message` | `TEXT` | NO | empty string | — |
+| `created_at` | `DATETIME` | NO | `utcnow()` | — |
+| `updated_at` | `DATETIME` | NO | `utcnow()` | — |
+
+**Key column notes.**
+
+- `content_item_id` — Optional FK to `content_items.id` (`SET NULL`); source script for the video.
+- `audio_id` — Optional FK to `generated_audio.id` (`SET NULL`). Required for rendering; the route checks the attached audio is ready and its file exists.
+- `selected_clips_json` — JSON list of stock clip objects supplied by the client and validated against the Pexels HTTPS host allowlist. Each entry includes external ID, URLs, duration, dimensions, author, source URL, and attribution text. Up to 15 clips.
+- `status` — `draft`, `queued`, `downloading_clips`, `rendering`, `completed`, or `failed`. Project edits, render, and delete are blocked with `409` while a render is active.
+- `output_file_path` — Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON.
+- `attribution_summary` — Deduplicated creator and source URL credits built from the selected stock clips.
+
+**Indexes.** `ix_video_projects_user_id` on (user_id); `ix_video_projects_audio_id` on (audio_id); `ix_video_projects_content_item_id` on (content_item_id); `ix_video_projects_id` on (id).
+
+**Notes.** Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1). `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept.
+
 ### Agents, analytics, usage, and memory audit
 
-#### 8.3.15 `agent_runs`
+#### 8.3.17 `agent_runs`
 
 **Purpose.** One row per orchestrator execution, including manual Control Center runs and runs launched by content, idea, video, and analytics routes. Stores workflow, request, status, selected agents, summaries, memory operations, duration, error message, final outputs, and completion time.
 
@@ -557,7 +642,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 **Notes.** `error_status_code` is not a column; it is derived during serialization and used by routes to choose an HTTP error response. Failed runs are kept in history. Token/run usage is recorded in `usage_records`.
 
-#### 8.3.16 `agent_messages`
+#### 8.3.18 `agent_messages`
 
 **Purpose.** Ordered per-agent trace for each run: step order, agent, task ID, status, input/output summaries, structured output, evidence/memory references, validation warnings, recommended next action, model used, tokens, duration, and error.
 
@@ -594,11 +679,11 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `tokens_used` — Token count reported for this step; zero for preview fallback.
 - `evidence_refs` — JSON list of memory/evidence references returned by the agent.
 
-**Indexes.** `ix_agent_messages_agent_run_id` on (agent_run_id); `ix_agent_messages_user_id` on (user_id); `ix_agent_messages_id` on (id).
+**Indexes.** `ix_agent_messages_agent_run_id` on (agent_run_id); `ix_agent_messages_id` on (id); `ix_agent_messages_user_id` on (user_id).
 
 **Notes.** Used by Agent Control Center and embedded in route responses that return `agent_run` (content generation, idea generation, video analysis, performance learning).
 
-#### 8.3.17 `analytics_records`
+#### 8.3.19 `analytics_records`
 
 **Purpose.** Manually logged or demo-seeded performance metrics per platform and format: views, likes, comments, shares, saves, watch time, CTR, recorded date, sample flag, and notes.
 
@@ -628,11 +713,11 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `is_sample_demo` — Database default is `True`, so sample seeding and some tests rely on it; `POST /analytics/records` explicitly writes `False`. Always read this flag when presenting totals.
 - `recorded_date` — Time of the metric entry. Overview uses it for ordering and trend points.
 
-**Indexes.** `ix_analytics_records_user_id` on (user_id); `ix_analytics_records_content_item_id` on (content_item_id); `ix_analytics_records_id` on (id).
+**Indexes.** `ix_analytics_records_user_id` on (user_id); `ix_analytics_records_id` on (id); `ix_analytics_records_content_item_id` on (content_item_id).
 
 **Notes.** No external analytics sync exists. There is no update or delete endpoint for individual records.
 
-#### 8.3.18 `usage_records`
+#### 8.3.20 `usage_records`
 
 **Purpose.** Append-only usage ledger for run counts, token counts, and uploaded video processing events.
 
@@ -661,7 +746,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 
 **Notes.** Token usage from direct section regeneration is not recorded here. Usage counts are never aggregated by calendar month in the current code, despite the `monthly_*` naming on plans and dashboard fields.
 
-#### 8.3.19 `memory_events`
+#### 8.3.21 `memory_events`
 
 **Purpose.** Local audit trail of persistent-memory operations shown on the Memory page: bank ID, operation, status, sync flag, memory kind, external ID, query/context, summary, and metadata.
 
@@ -692,7 +777,7 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - `external_memory_id` — Optional remote memory identifier returned by Hindsight.
 - `summary` — Short text displayed in the Memory page audit trail; no secrets should be placed here by design.
 
-**Indexes.** `ix_memory_events_id` on (id); `ix_memory_events_user_id` on (user_id); `ix_memory_events_bank_id` on (bank_id).
+**Indexes.** `ix_memory_events_user_id` on (user_id); `ix_memory_events_bank_id` on (bank_id); `ix_memory_events_id` on (id).
 
 **Notes.** The audit table is not a mirror of Hindsight state. Some operations (for example reflecting while Hindsight is unconfigured) do not write an event, and remote memory invalidation does not add an event through the curate route.
 
@@ -702,8 +787,9 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 |---|---|---|
 | `4fa6bb0bdfd2` | Initial schema (`backend/alembic/versions/4fa6bb0bdfd2_initial_schema.py`) | Base revision |
 | `9c1f2a7b3d4e` | Add `revoked_tokens` with unique `jti` index (`backend/alembic/versions/9c1f2a7b3d4e_add_revoked_tokens.py`) | Revises initial schema |
+| `b4d2e8a1c7f0` | Add `generated_audio` and `video_projects` (`backend/alembic/versions/b4d2e8a1c7f0_add_audio_and_video_projects.py`) | Revises `9c1f2a7b3d4e`; uses batch mode for SQLite alterations |
 
-- The applied SQLite file contains `alembic_version` plus the 19 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.
+- The applied SQLite file contains `alembic_version` plus the 21 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.
 - FastAPI startup calls `Base.metadata.create_all(bind=engine)`, which creates missing tables for the current models. It does not alter existing tables to add new columns. The project README gives `alembic upgrade head` as the migration command.
 - On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 20 public tables and are not documented here.
 - No database seed script is required for normal registration; subscription plans are seeded on every startup, and demo data is seeded on first demo login.
@@ -714,6 +800,6 @@ This chapter documents the relational schema created by the SQLAlchemy models an
 - **JSON fields.** Lists and objects are stored in SQLAlchemy `JSON` columns: agent outputs, transcript segments, memory operations, hashtags, platforms, and metadata. They are not queryable relationally without JSON operators.
 - **Soft deletes.** There is no soft-delete column on content, ideas, videos, or analytics. Deletes are hard deletes where endpoints exist. Account deletion is absent except for demo reset.
 - **Legacy naming.** `generation_source` still defaults/comments around `groq_llm` even though current text generation uses Gemini and records `gemini_llm`, `offline_structural_preview`, `manual`, or seeded labels. `usage_records.action_type` comments mention Groq/Hindsight counters, while current inserts use `agent_run`, `llm_tokens`, and `video_process`. `analytics_records.is_sample_demo` defaults to true in the model; the real-metric route explicitly overrides it to false.
-- **Model count discrepancy.** The README/presentation outline says 18 SQLAlchemy models; live metadata contains 19 mapped tables because `revoked_tokens` was added by migration `9c1f2a7b3d4e`. This document uses the code-verified count of 19 application tables (20 SQLite tables with `alembic_version`).
+- **Model count discrepancy.** The README/presentation outline says 18 SQLAlchemy models; live metadata now contains 21 mapped tables because `revoked_tokens` was added by `9c1f2a7b3d4e` and `generated_audio`/`video_projects` by `b4d2e8a1c7f0`. This document uses the code-verified count of 21 application tables (22 SQLite tables with `alembic_version`).
 - **Missing indexes for common filters.** Several frequent filters (for example `content_items.platform`, `content_ideas.status`, `agent_runs.created_at`, `analytics_records.recorded_date`) rely on primary/user indexes rather than dedicated composite indexes. This is acceptable at demo scale but should be reviewed for production volumes.
 

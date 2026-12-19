@@ -32,7 +32,7 @@ logger = configure_logging(
         settings.GROQ_API_KEY,
         settings.HINDSIGHT_API_KEY,
         settings.JWT_SECRET_KEY,
-        settings.PEXELS_API_KEY,
+        settings.PIXABAY_API_KEY,
     ]
 )
 

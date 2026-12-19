@@ -111,7 +111,8 @@ describe('Audio Narration & Video Producer UI', () => {
           data: {
             ffmpeg_available: true,
             edge_tts_available: true,
-            pexels_configured: true,
+            stock_video_provider: 'pixabay',
+            pixabay_configured: true,
             max_stock_clip_mb: 80,
             aspect_ratios: ['9:16', '16:9', '1:1'],
             transitions: ['crossfade', 'none'],
@@ -144,27 +145,27 @@ describe('Audio Narration & Video Producer UI', () => {
       if (url === '/stock-videos/search') {
         return Promise.resolve({
           data: {
-            provider: 'pexels',
+            provider: 'pixabay',
             query: 'coding',
             page: 1,
             per_page: 9,
             total_results: 1,
             results: [
               {
-                provider: 'pexels',
+                provider: 'pixabay',
                 external_id: '777',
                 title: 'Developer typing code',
-                thumbnail_url: 'https://images.pexels.com/videos/777/thumb.jpg',
-                preview_url: 'https://videos.pexels.com/video-files/777/777-sd.mp4',
-                download_url: 'https://videos.pexels.com/video-files/777/777-hd.mp4',
+                thumbnail_url: 'https://cdn.pixabay.com/video/777/thumb.jpg',
+                preview_url: 'https://cdn.pixabay.com/video/777/777_small.mp4',
+                download_url: 'https://cdn.pixabay.com/video/777/777_medium.mp4',
                 duration: 10,
-                width: 1080,
-                height: 1920,
-                aspect_ratio: '9:16',
+                width: 1280,
+                height: 720,
+                aspect_ratio: '16:9',
                 author_name: 'Sam Filmmaker',
-                author_url: 'https://www.pexels.com/@sam',
-                source_url: 'https://www.pexels.com/video/777/',
-                attribution_text: 'Video by Sam Filmmaker on Pexels',
+                author_url: 'https://pixabay.com/users/sam-77/',
+                source_url: 'https://pixabay.com/videos/id-777/',
+                attribution_text: 'Video by Sam Filmmaker on Pixabay',
                 scene_label: '',
               },
             ],
@@ -183,7 +184,7 @@ describe('Audio Narration & Video Producer UI', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText(/Stock Footage Search \(Pexels\)/i)).toBeInTheDocument()
+      expect(screen.getByText(/Stock Footage Search \(Pixabay\)/i)).toBeInTheDocument()
     })
 
     const searchInput = screen.getByLabelText(/Stock video search query/i)

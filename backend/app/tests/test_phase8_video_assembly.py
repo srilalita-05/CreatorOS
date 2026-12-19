@@ -162,36 +162,36 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
 
     clips_payload = [
         {
-            "provider": "pexels",
+            "provider": "pixabay",
             "external_id": "101",
             "title": "Landscape clip",
-            "thumbnail_url": "https://images.pexels.com/videos/101/thumb.jpg",
-            "preview_url": "https://videos.pexels.com/video-files/101/101-sd.mp4",
-            "download_url": "https://videos.pexels.com/video-files/101/101-hd.mp4",
+            "thumbnail_url": "https://cdn.pixabay.com/video/101/thumb.jpg",
+            "preview_url": "https://cdn.pixabay.com/video/101/101_small.mp4",
+            "download_url": "https://cdn.pixabay.com/video/101/101_medium.mp4",
             "duration": 2.0,
             "width": 640,
             "height": 360,
             "aspect_ratio": "16:9",
             "author_name": "Creator One",
-            "author_url": "https://www.pexels.com/@one",
-            "source_url": "https://www.pexels.com/video/101/",
-            "attribution_text": "Video by Creator One on Pexels",
+            "author_url": "https://pixabay.com/users/creator_one-1/",
+            "source_url": "https://pixabay.com/videos/id-101/",
+            "attribution_text": "Video by Creator One on Pixabay",
         },
         {
-            "provider": "pexels",
+            "provider": "pixabay",
             "external_id": "102",
             "title": "Portrait clip",
-            "thumbnail_url": "https://images.pexels.com/videos/102/thumb.jpg",
-            "preview_url": "https://videos.pexels.com/video-files/102/102-sd.mp4",
-            "download_url": "https://videos.pexels.com/video-files/102/102-hd.mp4",
+            "thumbnail_url": "https://cdn.pixabay.com/video/102/thumb.jpg",
+            "preview_url": "https://cdn.pixabay.com/video/102/102_small.mp4",
+            "download_url": "https://cdn.pixabay.com/video/102/102_medium.mp4",
             "duration": 2.0,
             "width": 360,
             "height": 480,
             "aspect_ratio": "3:4",
             "author_name": "Creator Two",
-            "author_url": "https://www.pexels.com/@two",
-            "source_url": "https://www.pexels.com/video/102/",
-            "attribution_text": "Video by Creator Two on Pexels",
+            "author_url": "https://pixabay.com/users/creator_two-2/",
+            "source_url": "https://pixabay.com/videos/id-102/",
+            "attribution_text": "Video by Creator Two on Pixabay",
         },
     ]
 
@@ -211,7 +211,8 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
     assert "Creator One" in proj_res.json()["attribution_summary"]
     assert "output_file_path" not in proj_res.json()
 
-    async def fake_download(url: str, dest: Path, max_bytes=None):
+    async def fake_download(url: str, dest: Path, max_bytes=None, provider_name=None):
+        assert provider_name == "pixabay"
         src = clip1_src if "101" in url else clip2_src
         dest.write_bytes(src.read_bytes())
         return dest
@@ -310,7 +311,8 @@ async def test_real_ffmpeg_end_to_end_assembly_and_user_isolation(client, tmp_pa
             json={"text": "Short 2.5s narration."},
         )
 
-    async def fake_download_long(url: str, dest: Path, max_bytes=None):
+    async def fake_download_long(url: str, dest: Path, max_bytes=None, provider_name=None):
+        assert provider_name == "pixabay"
         src = clip3_src if "101" in url else clip4_src
         dest.write_bytes(src.read_bytes())
         return dest

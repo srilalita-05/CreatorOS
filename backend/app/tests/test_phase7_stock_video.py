@@ -1,13 +1,12 @@
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
 
 from app.core.config import settings
+from app.core.logging_utils import SecretRedactingFilter
 from app.services.stock_video_service import (
-    StockVideoRateLimitError,
     StockVideoValidationError,
     stock_video_service,
     validate_external_video_url,
@@ -18,127 +17,188 @@ from app.services.stock_video_service import (
 def _auth(client, email: str):
     r = client.post(
         "/api/v1/auth/register",
-        json={"email": email, "full_name": "Stock Tester", "password": "Password1234!"},
+        json={"email": email, "full_name": "Pixabay Tester", "password": "Password1234!"},
     )
     assert r.status_code == 201
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-def _pexels_sample_payload():
+def _pixabay_sample_payload():
     return {
-        "page": 1,
-        "per_page": 10,
-        "total_results": 42,
-        "videos": [
+        "total": 120,
+        "totalHits": 120,
+        "hits": [
             {
-                "id": 123456,
-                "width": 1080,
-                "height": 1920,
+                "id": 98765,
+                "pageURL": "https://pixabay.com/videos/id-98765/",
+                "type": "film",
+                "tags": "student, laptop, coding",
                 "duration": 14,
-                "url": "https://www.pexels.com/video/student-studying-on-laptop-123456/",
-                "image": "https://images.pexels.com/videos/123456/free-video-123456.jpg",
-                "user": {
-                    "id": 99,
-                    "name": "Alex Creator",
-                    "url": "https://www.pexels.com/@alex",
+                "user_id": 4421,
+                "user": "Alex_Creator",
+                "videos": {
+                    "large": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/01/98765_large.mp4",
+                        "width": 1920,
+                        "height": 1080,
+                        "size": 8_500_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/01/98765_large.jpg",
+                    },
+                    "medium": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/01/98765_medium.mp4",
+                        "width": 1280,
+                        "height": 720,
+                        "size": 3_100_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/01/98765_medium.jpg",
+                    },
+                    "small": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/01/98765_small.mp4",
+                        "width": 960,
+                        "height": 540,
+                        "size": 1_200_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/01/98765_small.jpg",
+                    },
+                    "tiny": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/01/98765_tiny.mp4",
+                        "width": 640,
+                        "height": 360,
+                        "size": 520_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/01/98765_tiny.jpg",
+                    },
                 },
-                "video_files": [
-                    {
-                        "id": 1,
-                        "quality": "sd",
-                        "file_type": "video/mp4",
-                        "width": 360,
-                        "height": 640,
-                        "link": "https://videos.pexels.com/video-files/123456/123456-sd_360_640.mp4",
+            },
+            {
+                "id": 98766,
+                "pageURL": "https://pixabay.com/videos/id-98766/",
+                "type": "film",
+                "tags": "vertical, phone, study",
+                "duration": 10,
+                "user_id": 4422,
+                "user": "PortraitMaker",
+                "videos": {
+                    "medium": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/02/98766_medium.mp4",
+                        "width": 720,
+                        "height": 1280,
+                        "size": 2_400_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/02/98766_medium.jpg",
                     },
-                    {
-                        "id": 2,
-                        "quality": "hd",
-                        "file_type": "video/mp4",
-                        "width": 1080,
-                        "height": 1920,
-                        "link": "https://videos.pexels.com/video-files/123456/123456-hd_1080_1920.mp4",
+                    "small": {
+                        "url": "https://cdn.pixabay.com/video/2026/01/02/98766_small.mp4",
+                        "width": 540,
+                        "height": 960,
+                        "size": 900_000,
+                        "thumbnail": "https://cdn.pixabay.com/video/2026/01/02/98766_small.jpg",
                     },
-                    {
-                        "id": 3,
-                        "quality": "uhd",
-                        "file_type": "video/mp4",
-                        "width": 2160,
-                        "height": 3840,
-                        "link": "https://videos.pexels.com/video-files/123456/123456-uhd_2160_3840.mp4",
-                    },
-                ],
-            }
+                },
+            },
         ],
     }
 
 
-def test_stock_video_search_error_handling_and_scene_extraction(client, monkeypatch):
-    headers = _auth(client, "stock1@example.com")
+def test_pixabay_search_caching_errors_and_scene_extraction(client, monkeypatch):
+    headers = _auth(client, "pix1@example.com")
+    stock_video_service.clear_cache()
 
-    # 1. Missing PEXELS_API_KEY reports capabilities=False and returns 503 cleanly
-    monkeypatch.setattr(settings, "PEXELS_API_KEY", "")
+    # 1. Secret redaction scrubs Pixabay ?key=... query strings
+    filt = SecretRedactingFilter(secrets=["pix-super-secret-999"])
+    scrubbed = filt._scrub("GET https://pixabay.com/api/videos/?key=pix-super-secret-999&q=coding")
+    assert "pix-super-secret-999" not in scrubbed
+
+    # 2. Missing PIXABAY_API_KEY reports configured=False and returns 503 cleanly
+    monkeypatch.setattr(settings, "PIXABAY_API_KEY", "")
     cap = client.get("/api/v1/stock-videos/capabilities", headers=headers)
     assert cap.status_code == 200
+    assert cap.json()["provider"] == "pixabay"
     assert cap.json()["configured"] is False
 
     unconf = client.get("/api/v1/stock-videos/search?query=coding", headers=headers)
     assert unconf.status_code == 503
-    assert "PEXELS_API_KEY" in unconf.json()["detail"]
+    assert "PIXABAY_API_KEY" in unconf.json()["detail"]
 
-    # 2. Valid search picks HD over UHD, preserves attribution, and reports rate-limit headers
-    monkeypatch.setattr(settings, "PEXELS_API_KEY", "test-pexels-key-123")
+    # 3. Valid Pixabay search selects bounded HD download, lightweight preview, preserves attribution, and caches 24h
+    monkeypatch.setattr(settings, "PIXABAY_API_KEY", "test-pixabay-key-123456")
 
     class _FakeResp:
-        def __init__(self, status_code, json_data=None, headers=None):
+        def __init__(self, status_code, json_data=None, headers=None, text=""):
             self.status_code = status_code
-            self._json = json_data or {}
+            self._json = json_data
             self.headers = headers or {}
+            self.text = text
 
         def json(self):
+            if isinstance(self._json, Exception):
+                raise self._json
             return self._json
 
     mock_resp = _FakeResp(
         200,
-        _pexels_sample_payload(),
-        {"X-Ratelimit-Remaining": "195", "X-Ratelimit-Reset": "1700000000"},
+        _pixabay_sample_payload(),
+        {"X-RateLimit-Remaining": "95", "X-RateLimit-Reset": "45"},
     )
 
     with patch("app.services.stock_video_service.httpx.AsyncClient") as mock_client_cls:
         mock_client = mock_client_cls.return_value.__aenter__.return_value
         mock_client.get = AsyncMock(return_value=mock_resp)
 
-        res = client.get("/api/v1/stock-videos/search?query=student+laptop&orientation=portrait", headers=headers)
+        res = client.get("/api/v1/stock-videos/search?query=coding+laptop", headers=headers)
         assert res.status_code == 200
         body = res.json()
-        assert body["provider"] == "pexels"
-        assert body["total_results"] == 42
-        assert body["rate_limit_remaining"] == 195
-        assert len(body["results"]) == 1
+        assert body["provider"] == "pixabay"
+        assert body["total_results"] == 120
+        assert body["rate_limit_remaining"] == 95
+        assert len(body["results"]) == 2
         clip = body["results"][0]
-        assert clip["external_id"] == "123456"
+        assert clip["external_id"] == "98765"
         assert clip["duration"] == 14.0
-        assert clip["width"] == 1080
-        assert clip["height"] == 1920
-        assert clip["aspect_ratio"] == "9:16"
-        # Should pick 360x640 SD for preview and 1080x1920 HD (not 4K UHD) for download
-        assert "sd_360_640" in clip["preview_url"]
-        assert "hd_1080_1920" in clip["download_url"]
-        assert clip["author_name"] == "Alex Creator"
-        assert "Alex Creator" in clip["attribution_text"]
+        assert clip["width"] == 1920
+        assert clip["height"] == 1080
+        assert clip["aspect_ratio"] == "16:9"
+        assert "98765_small.mp4" in clip["preview_url"]
+        assert "98765_large.mp4" in clip["download_url"]
+        assert "98765_medium.jpg" in clip["thumbnail_url"]
+        assert clip["author_name"] == "Alex_Creator"
+        assert clip["attribution_text"] == "Video by Alex_Creator on Pixabay"
+        assert "test-pixabay-key-123456" not in str(body)
 
-    # 3. Upstream 429 rate limit & 401 invalid key handled cleanly
+        # Second identical search hits 24h cache without extra HTTP call
+        res_cached = client.get("/api/v1/stock-videos/search?query=coding+laptop", headers=headers)
+        assert res_cached.status_code == 200
+        assert mock_client.get.await_count == 1
+
+        # Orientation filter returns portrait hit cleanly
+        res_port = client.get(
+            "/api/v1/stock-videos/search?query=coding+laptop&orientation=portrait",
+            headers=headers,
+        )
+        assert res_port.status_code == 200
+        assert len(res_port.json()["results"]) == 1
+        assert res_port.json()["results"][0]["external_id"] == "98766"
+
+    # 4. Upstream 429 rate limit, 400 invalid API key, and malformed JSON handled without leaking key
+    stock_video_service.clear_cache()
     with patch("app.services.stock_video_service.httpx.AsyncClient") as mock_client_cls:
         mock_client = mock_client_cls.return_value.__aenter__.return_value
         mock_client.get = AsyncMock(return_value=_FakeResp(429, headers={"Retry-After": "60"}))
-        rl = client.get("/api/v1/stock-videos/search?query=coding", headers=headers)
+        rl = client.get("/api/v1/stock-videos/search?query=nature", headers=headers)
         assert rl.status_code == 429
 
-        mock_client.get = AsyncMock(return_value=_FakeResp(401))
-        auth_err = client.get("/api/v1/stock-videos/search?query=coding", headers=headers)
+        mock_client.get = AsyncMock(
+            return_value=_FakeResp(400, text="[ERROR 400] Invalid or missing API key.")
+        )
+        auth_err = client.get("/api/v1/stock-videos/search?query=nature", headers=headers)
         assert auth_err.status_code == 502
+        assert "test-pixabay-key-123456" not in auth_err.json()["detail"]
 
-    # 4. Scene extraction from script text (deterministic fallback when Gemini disabled)
+        mock_client.get = AsyncMock(return_value=_FakeResp(200, json_data=ValueError("bad json")))
+        malformed = client.get("/api/v1/stock-videos/search?query=nature", headers=headers)
+        assert malformed.status_code == 502
+
+    # 5. Unsupported provider rejected cleanly
+    bad_prov = client.get("/api/v1/stock-videos/search?query=nature&provider=unknown", headers=headers)
+    assert bad_prov.status_code == 400
+
+    # 6. Scene extraction from script text (deterministic fallback when Gemini disabled)
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     scenes = client.post(
         "/api/v1/stock-videos/extract-scenes",
@@ -160,17 +220,17 @@ def test_stock_video_search_error_handling_and_scene_extraction(client, monkeypa
     assert all(s["search_query"] for s in sc_body["scenes"])
 
 
-def test_external_url_ssrf_and_domain_validation():
-    assert validate_external_video_url("https://videos.pexels.com/video-files/123/test.mp4")
+def test_pixabay_url_ssrf_and_domain_validation():
+    assert validate_external_video_url("https://cdn.pixabay.com/video/2026/01/01/98765_medium.mp4")
 
     with pytest.raises(StockVideoValidationError):
-        validate_external_video_url("http://videos.pexels.com/video-files/123/test.mp4")
+        validate_external_video_url("http://cdn.pixabay.com/video/test.mp4")
 
     with pytest.raises(StockVideoValidationError):
         validate_external_video_url("https://evil.example.com/payload.mp4")
 
     with pytest.raises(StockVideoValidationError):
-        validate_external_video_url("https://user:pass@videos.pexels.com/test.mp4")
+        validate_external_video_url("https://user:pass@cdn.pixabay.com/test.mp4")
 
     with pytest.raises(StockVideoValidationError):
         verify_public_hostname_dns("127.0.0.1")
@@ -201,7 +261,7 @@ async def test_stock_clip_download_enforces_size_limit(tmp_path: Path):
 
         with pytest.raises(StockVideoValidationError):
             await stock_video_service.download_stock_clip_safely(
-                "https://videos.pexels.com/video-files/123/large.mp4",
+                "https://cdn.pixabay.com/video/2026/01/01/large.mp4",
                 tmp_path / "clip.mp4",
                 max_bytes=1024 * 1024,
             )

@@ -216,7 +216,7 @@ export interface IntegrationStatusSummary {
   hindsight_connected: boolean
   ffmpeg_available: boolean
   edge_tts_available?: boolean
-  pexels_configured?: boolean
+  pixabay_configured?: boolean
 }
 
 export interface DashboardOverviewResponse {
@@ -399,7 +399,7 @@ export interface GeneratedAudioItem {
 }
 
 export interface StockVideoClipItem {
-  provider: 'pexels'
+  provider: string
   external_id: string
   title: string
   thumbnail_url: string
@@ -442,7 +442,8 @@ export interface ExtractScenesResponse {
 export interface VideoStudioCapabilities {
   ffmpeg_available: boolean
   edge_tts_available: boolean
-  pexels_configured: boolean
+  stock_video_provider: string
+  pixabay_configured: boolean
   max_stock_clip_mb: number
   aspect_ratios: Array<'9:16' | '16:9' | '1:1'>
   transitions: Array<'crossfade' | 'none'>

@@ -7,7 +7,7 @@ class SecretRedactingFilter(logging.Filter):
     """Ensure API secrets, Bearer tokens, and JWT keys are never written to logs."""
 
     TOKEN_PATTERN = re.compile(
-        r"(Bearer\s+[A-Za-z0-9\-._~+/]+=*|AIza[0-9A-Za-z\-_]+|gsk_[A-Za-z0-9]+|hsk_[A-Za-z0-9]+)"
+        r"(Bearer\s+[A-Za-z0-9\-._~+/]+=*|AIza[0-9A-Za-z\-_]+|gsk_[A-Za-z0-9]+|hsk_[A-Za-z0-9]+|([?&]key=)[^&\s]+)"
     )
 
     def __init__(self, secrets: Iterable[str] = ()):
@@ -15,7 +15,10 @@ class SecretRedactingFilter(logging.Filter):
         self._secrets = [s for s in secrets if s and len(s) >= 6]
 
     def _scrub(self, text: str) -> str:
-        cleaned = self.TOKEN_PATTERN.sub("[REDACTED_SECRET]", text)
+        cleaned = self.TOKEN_PATTERN.sub(
+            lambda m: f"{m.group(2)}[REDACTED_SECRET]" if m.group(2) else "[REDACTED_SECRET]",
+            text,
+        )
         for secret in self._secrets:
             if secret in cleaned:
                 cleaned = cleaned.replace(secret, "[REDACTED_SECRET]")

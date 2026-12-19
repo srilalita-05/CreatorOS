@@ -1,6 +1,6 @@
 # 4. Complete Functionality Documentation
 
-This chapter documents **26 functionalities** in the current application: 12 primary creator features and 14 supporting or account-level features. Each entry uses the same structure so that a reader can compare features and locate the implementation quickly.
+This chapter documents **29 functionalities** in the current application: 15 primary creator features and 14 supporting or account-level features. Features F27–F29 cover the audio narration, stock-footage search, and AI video production features added in commit `5ecfd74`. Each entry uses the same structure so that a reader can compare features and locate the implementation quickly.
 
 **How to read each feature entry**
 
@@ -541,7 +541,7 @@ This chapter documents **26 functionalities** in the current application: 12 pri
 
 **Purpose.** Accepts a video or audio file, stores it safely, extracts audio when needed, and optionally transcribes it into timestamped segments so the video can be analyzed for clips.
 
-**Users and location.** Signed-in creators on `/video` in the **Upload Video / Audio File** panel. The capability banner shows whether FFmpeg and Groq Whisper are ready and the maximum upload size.
+**Users and location.** Signed-in creators on `/video` in the **Repurpose Video** tab (the page defaults to the newer **AI Video Producer** tab, so the user switches tabs) and its **Upload Video / Audio File** panel. The capability banner shows whether FFmpeg and Groq Whisper are ready, the maximum upload size, and the page-level offline fallback checkbox.
 
 **User steps.**
 1. Optionally enter a video title.
@@ -602,7 +602,7 @@ This chapter documents **26 functionalities** in the current application: 12 pri
 
 **Purpose.** Uses the Video Intelligence Agent to select short, high-value clip moments whose start and end times are anchored to real transcript segments, never invented by the model.
 
-**Users and location.** Signed-in creators on `/video` with a transcript-bearing session selected, using **Identify Clip Opportunities**. The offline fallback checkbox is at the top of the page.
+**Users and location.** Signed-in creators on `/video` → **Repurpose Video** tab, with a transcript-bearing session selected, using **Identify Clip Opportunities**. The offline fallback checkbox is in that tab's header.
 
 **User steps.** Select a video/transcript session, optionally toggle **Offline preview fallback**, click **Identify Clip Opportunities**, and review the generated clip cards (title, hook, excerpt, timeline).
 
@@ -628,7 +628,7 @@ This chapter documents **26 functionalities** in the current application: 12 pri
 
 **Purpose.** Lets the creator adjust clip start/end times, export a real trimmed MP4 when a source file and FFmpeg exist, and download only a clip file that is actually ready.
 
-**Users and location.** Signed-in creators on `/video` in each **Repurposing Clips & Editable Timeline** card: Start (sec), End (sec), **Save Bounds**, **Trim Clip**, and (when ready) **Download**.
+**Users and location.** Signed-in creators on `/video` → **Repurpose Video** tab, in each **Repurposing Clips & Editable Timeline** card: Start (sec), End (sec), **Save Bounds**, **Trim Clip**, and (when ready) **Download**.
 
 **User steps.**
 1. Enter a new start/end (0.5-second steps in the UI) and click **Save Bounds**.
@@ -789,7 +789,104 @@ This chapter documents **26 functionalities** in the current application: 12 pri
 
 **Example.** On the current documentation host, `/health` would report `ffmpeg_available: false` and `hindsight_connected: false` unless a server is running; the dashboard would show `Hindsight Server Offline (Local DB Active)` and `Gemini Inference Engine: Not configured` if no key is set. The app still opens, and fallback mode can be used explicitly.
 
-## 4.27 Feature summary matrix
+## 4.27 F27 — Edge TTS audio narration and voiceover studio
+
+**Purpose.** Turns a content script or free text into a real MP3 narration with a selectable Microsoft Edge neural voice and adjustable speech rate. The audio can be previewed, downloaded, reused, and attached to an AI Video Producer project.
+
+**Users and location.** Signed-in creators in two places: the compact **Edge TTS Voiceover Studio** panel attached to the active draft in `/studio`, and the narration section of `/video` → **AI Video Producer**. The Studio also has a **Produce Video with Stock Footage** button that navigates to `/video?contentId={item.id}&tab=producer`.
+
+**User steps.**
+1. Keep or edit the narration title and script (Studio prefills hook, body, and CTA from the active content item).
+2. Choose a locale and neural voice, and adjust the rate slider.
+3. Click **Generate Audio (MP3)** (or **Generate New Audio**).
+4. After an MP3 is ready, use the inline audio player, click **Download MP3**, or change the text/voice/rate and click **Regenerate Current**.
+5. In the AI Video Producer, the generated or selected saved audio is attached to the project automatically.
+
+**Behind the scenes.**
+1. The panel loads `GET /audio/voices` (Edge TTS voice list cached for one hour) and, in the Producer, `GET /audio` for saved narrations.
+2. **Generate** calls `POST /audio/generate` (rate-limited bucket `media_tts`, 60/min default). If text is blank and a content item is selected, the API composes hook + body + CTA. It rejects empty text and validates text length (15,000 characters), voice pattern/catalog membership, rate (`-50%` to `+100%`), and pitch (`-50Hz` to `+50Hz`).
+3. `EdgeTTSService` streams audio chunks from Microsoft Edge TTS to a temporary file, tracks word/sentence boundaries for a duration estimate, requires non-empty output, and atomically moves the MP3 into `AUDIO_EXPORT_DIR`. FFprobe duration replaces the estimate when FFprobe is available.
+4. The API stores a `GeneratedAudio` row with status `ready`, a `tts_audio` usage record (units 1, voice as `model_name`, character count metadata), and returns `audio_ready` derived from row status and file existence.
+5. **Regenerate** calls `POST /audio/{audio_id}/regenerate`, updates the same row, writes a `tts_audio_regen` usage record, and deletes the old MP3 if the path changed. **Download/preview** uses `GET /audio/{audio_id}/file` (`download=true` for attachment); the browser fetches a blob with the Bearer token.
+
+**Implementation map.**
+- Frontend: `src/components/AudioNarrationPanel.tsx` (used by `StudioPage.tsx` and `VideoProducerStudio.tsx`); `fetchAuthorizedBlobUrl` / `downloadAuthorizedFile` in `services/api.ts`.
+- API: `/audio/voices`, `/audio/generate`, `/audio/{id}/regenerate`, `/audio`, `/audio/{id}`, `/audio/{id}/file`, `DELETE /audio/{id}`.
+- Services: `services/tts_service.py`, `services/video_service.py` (duration probe). Tables: `generated_audio`, `usage_records`; external: Microsoft Edge TTS online service; optional FFprobe.
+
+**Data in / data out.** Generate input: `{title?, content_item_id?, text?, voice, rate, pitch}`. Output `GeneratedAudioResponse`: id, content_item_id, title, source_text, voice, language label, rate, pitch, mime_type, size_bytes, duration_seconds, status, error_message, audio_ready, timestamps. No `file_path` is returned.
+
+**Success / failure.** Success: `201` with ready record and MP3; Studio/Producer can play and download it. Failure: `404` content item not owned; `400` empty text or invalid TTS parameters; `422` schema/rate pattern; `502` upstream synthesis error or no audio; `504` timeout; `429` own limiter or upstream rate limit. Edge TTS requires outbound network access; no API key is used. The UI currently exposes rate only and always sends `pitch: "+0Hz"`. There is no delete button in the panel, and `GET /audio/{id}` and `DELETE /audio/{id}` are API-only.
+
+**Example.** Priya opens her approved Reel, edits the prefilled script to under 500 characters, selects `en-US-AriaNeural` at `+10%`, and clicks **Generate Audio (MP3)**. CreatorOS writes a unique MP3, records the narration linked to the content item, shows an audio player, and the Producer can later attach that same audio to a video project.
+
+## 4.28 F28 — Pexels stock video search and script scene extraction
+
+**Purpose.** Helps a creator turn a script into visual scene ideas and find real, licensed stock footage for each scene, with attribution built in.
+
+**Users and location.** Signed-in creators on `/video` → **AI Video Producer**, in the **Stock Footage Search (Pexels)** and scene-step sections of `VideoProducerStudio`.
+
+**User steps.**
+1. Load or type a script (optional; the project can use a saved content item).
+2. Click **Extract Scene Ideas** to get up to five short visual search queries.
+3. Edit or accept the search query, choose an orientation (default Portrait), and click **Search Footage**.
+4. Preview clips, use page buttons to see more results, and click **Select Clip** (or replace an existing selected clip).
+5. Reorder or remove clips in the selected list.
+
+**Behind the scenes.**
+1. **Extract scenes** calls `POST /stock-videos/extract-scenes` (rate-limited bucket `media_stock`, 60/min). If `script_text` is absent it reads the owned content item and composes hook/body/CTA. It splits lines or sentences into at most `max_scenes` (UI sends 5). If `use_ai` is true and Gemini is configured, Gemini returns scene text, 2–4 word search query, and a visual note; any Gemini error is silently caught and the local keyword extractor is used. `extraction_source` states `gemini_llm` or `keyword_extractor`.
+2. **Search** calls `GET /stock-videos/search` (rate-limited `media_stock`). Without `PEXELS_API_KEY` it returns `503`. It calls the Pexels Video API, normalizes clip metadata, selects a lightweight preview MP4 and an HD MP4 up to 1080p for downloads, computes aspect ratio, and builds `Video by {author} on Pexels` attribution with the source URL.
+3. The browser plays Pexels-hosted preview media; the backend does not proxy preview bytes. nginx CSP allows `images.pexels.com` and `*.pexels.com` images/media.
+4. Selecting clips stores their metadata (including download URL and attribution) in frontend state and, when a project exists, in `video_projects.selected_clips_json` via `PATCH /video-studio/projects/{id}`. Up to 15 clips are allowed.
+
+**Implementation map.**
+- Frontend: `components/VideoProducerStudio.tsx`; calls `/stock-videos/extract-scenes`, `/stock-videos/search`.
+- API: `GET /stock-videos/capabilities`, `GET /stock-videos/search`, `POST /stock-videos/extract-scenes`.
+- Services: `services/stock_video_service.py` (Pexels client, URL/host validation, SSRF helpers, safe download used later by assembly), Gemini direct call for scene extraction. No new table for search results.
+- External: Pexels API (`PEXELS_API_KEY`), optional Gemini.
+
+**Data in / data out.** Search query params: `query` required; `orientation`, `size`, `page`, `per_page`, `min_duration`, `max_duration` optional. Search result item fields: provider, external_id, title, thumbnail_url, preview_url, download_url, duration, width, height, aspect_ratio, author_name, author_url, source_url, attribution_text. Extract input: `{content_item_id?, script_text?, max_scenes, use_ai}`; output includes `scenes[]` and `extraction_source`.
+
+**Success / failure.** Success: normalized results and scene suggestions render. Failure: `503` missing Pexels key or connection error; `504` Pexels timeout; `502` Pexels auth/upstream failure; `429` Pexels rate limit or own limiter; `400` empty script; `404` content item not owned; `422` validation. Gemini scene extraction failure does not raise; it returns local keyword scenes and says so. The backend does not download clips during search.
+
+**Example.** A script about exam preparation yields scenes such as "student typing laptop". Searching returns several portrait clips with author credits and durations. Priya selects two clips; their metadata and attribution are saved to the project draft.
+
+## 4.29 F29 — AI Video Producer projects, background assembly, and final MP4 download
+
+**Purpose.** Combines narration audio and selected stock clips into a finished vertical, horizontal, or square MP4, synchronized to the narration duration, with progress tracking, preview, download, and preserved attribution.
+
+**Users and location.** Signed-in creators on `/video` → **AI Video Producer** (the default tab on `/video`), or via the Studio button **Produce Video with Stock Footage**.
+
+**User steps.**
+1. Select an existing project or start a new one; choose a saved script/content item or type script text.
+2. Set the project title, aspect ratio (`9:16`, `16:9`, `1:1`), and transition (`crossfade` or `none`).
+3. Generate narration or attach saved narration audio in the panel; selecting audio saves it to the project.
+4. Add stock clips and arrange their order.
+5. Click **Generate Final Video**. The page shows progress and polls every 1.2 seconds.
+6. When status becomes completed, preview the final video and click **Download Final MP4**. Attribution credits are shown under the player.
+
+**Behind the scenes — project save.** `POST /video-studio/projects` creates a draft; `PATCH /video-studio/projects/{id}` updates it. Both verify owned content/audio links and validate each clip `download_url` as HTTPS on a Pexels host with no embedded credentials or custom port. Default attribution is added when missing; `attribution_summary` is rebuilt. Edits are rejected with `409` while a render is active.
+
+**Behind the scenes — render.**
+1. `POST /video-studio/projects/{id}/render` (rate-limited bucket `media_render`, uses the AI limit 30/min) requires an owned project, not already rendering, FFmpeg available, a ready attached audio file, and at least one selected clip. It sets status `queued` at 5% and returns `202`.
+2. An **in-process asyncio background task** (with its own DB session factory and a per-project `asyncio.Lock`) downloads clips safely: HTTPS, initial host `pexels.com`, redirect CDN suffix allowlist up to four hops, DNS results checked against private/loopback/link-local/multicast/reserved IPs, video MIME check, and `MAX_STOCK_CLIP_MB` (80 MB) streaming cap. Duplicate URLs are downloaded once.
+3. Each downloaded clip is probed for duration/resolution. `compute_timeline_plan()` trims clips proportionally with water-filling when total footage is long enough, or loops clips in order when footage is shorter than narration. Crossfade uses 0.5-second (or reduced) fades only when clips are long enough; otherwise concat is used.
+4. FFmpeg scales/crops every segment to the target dimensions (1080×1920, 1920×1080, or 1080×1080), sets 30 fps, encodes libx264 veryfast CRF 22 with AAC 192k 44.1 kHz, and writes a temporary MP4 with a 240-second timeout. The output is moved atomically into `VIDEO_EXPORT_DIR`.
+5. Progress statuses update the row (`queued` → `downloading_clips` 15–50% → `rendering` 60% → `completed` 100%). On success the task stores output metadata and a `usage_records` row (`video_assembly`, units 1). Failures mark `failed`, reset progress, keep selections, and store `error_message`. A prior output file is deleted after a successful re-render.
+6. **File access** uses `GET /video-studio/projects/{id}/file` (`download=true` for attachment); the page fetches a blob URL with Bearer auth. `DELETE /video-studio/projects/{id}` is API-only and removes the final MP4.
+
+**Implementation map.**
+- Frontend: `components/VideoProducerStudio.tsx` (default export not used); embedded by `pages/VideoPage.tsx`; types in `types/api.ts`.
+- API: `/video-studio/capabilities`, `/video-studio/projects` (GET/POST), `/video-studio/projects/{id}` (GET/PATCH/DELETE), `/video-studio/projects/{id}/render`, `/video-studio/projects/{id}/file`.
+- Services: `services/video_assembly_service.py`, `services/stock_video_service.py` (rules for URL validation and safe download); tables: `video_projects`, `generated_audio`, `usage_records`, optional `content_items`; external: Pexels CDN downloads and FFmpeg/ffprobe.
+
+**Data in / data out.** Project response includes id, links, title, script_text, aspect_ratio, transition_style, selected_clips[], status, progress_percent/message, output_ready, output_duration_seconds, output_size_bytes, attribution_summary, error_message, optional audio object, timestamps. The server output path is not returned.
+
+**Success / failure.** Success: project created/updated; render returns `202`, background task completes, final MP4 preview/download works. Failure: `409` edit/render/delete during active render; `422` FFmpeg unavailable at render start; `400` missing/unready audio, no clips, or invalid clip URL; `404` project/reference missing; render task failures become `status="failed"` with `error_message` (for example Pexels download failure, SSRF/DNS block, size cap, invalid stream, or FFmpeg error). Because tasks are in-process, a backend restart loses an active render (the row can remain in an active status); there is no durable queue, cancel endpoint, or automatic retry.
+
+**Example.** Priya selects a saved Reel, sets 9:16 with crossfade, attaches a 42-second narration, selects three portrait Pexels clips, and clicks **Generate Final Video**. The backend queues the job, downloads clips, trims them proportionally to 42 seconds, renders a 1080×1920 MP4 with the narration track, records `video_assembly` usage, and the UI shows the finished player and **Download Final MP4** with preserved Pexels credits.
+
+## 4.30 Feature summary matrix
 
 | ID | Feature | Primary endpoints | Main tables | Works without external services? |
 |---|---|---|---|---|
@@ -819,3 +916,6 @@ This chapter documents **26 functionalities** in the current application: 12 pri
 | F24 | Demo reset | `POST /demo/reset` | Demo-owned tables | Yes; Hindsight clear best effort |
 | F25 | Offline preview mode | Cross-cutting flag | Same as affected feature | Yes, with explicit labels |
 | F26 | Usage and health diagnostics | `/health`, `/memory/*status` | Plans, usage, videos, events | Yes; external checks report unavailable |
+| F27 | Edge TTS audio narration | `/audio/*` | `generated_audio`, `usage_records` | Partially; synthesis needs Edge TTS network service |
+| F28 | Pexels stock search and scene extraction | `/stock-videos/*` | Project clip JSON (no search table) | Search needs Pexels key; scene extraction falls back to keywords |
+| F29 | AI Video Producer project and render | `/video-studio/*` | `video_projects`, `generated_audio`, usage | Draft needs no external call; render needs audio, Pexels clip URLs, FFmpeg |

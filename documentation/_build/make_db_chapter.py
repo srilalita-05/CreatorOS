@@ -9,7 +9,7 @@ tables = {t["name"]: t for t in facts["tables"]}
 GROUP_ORDER = [
     ("Identity, account, and workspace", ["users", "revoked_tokens", "subscription_plans", "creator_profiles", "creator_preferences", "social_accounts"]),
     ("Content, versions, feedback, and planning", ["content_ideas", "content_items", "content_versions", "content_feedback", "content_schedules"]),
-    ("Video pipeline", ["uploaded_videos", "video_transcripts", "video_clips"]),
+    ("Video, audio narration, and assembled-video pipeline", ["uploaded_videos", "video_transcripts", "video_clips", "generated_audio", "video_projects"]),
     ("Agents, analytics, usage, and memory audit", ["agent_runs", "agent_messages", "analytics_records", "usage_records", "memory_events"]),
 ]
 
@@ -243,6 +243,36 @@ META = {
         },
         "extra": "Token usage from direct section regeneration is not recorded here. Usage counts are never aggregated by calendar month in the current code, despite the `monthly_*` naming on plans and dashboard fields.",
     },
+    "generated_audio": {
+        "purpose": "Stores Edge TTS narration records created from Studio scripts or free text: title, source text, voice, language, rate, pitch, output file path, size, duration, status, and error message.",
+        "owner": "Per user; optionally linked to a `content_items` row.",
+        "notes": {
+            "content_item_id": "Optional FK to `content_items.id` (`SET NULL`). Set when narration is generated from a saved content item; direct text narration leaves it null.",
+            "source_text": "Full narration script sent to Edge TTS; capped by `EDGE_TTS_MAX_CHARS` (15,000).",
+            "voice": "Selected Edge TTS short name (for example `en-US-AriaNeural`).",
+            "language": "Human-readable language label derived from the selected voice metadata (for example `English (United States)`), not a locale code.",
+            "rate / pitch": "Speech rate (`+0%` style, -50% to +100%) and pitch (`+0Hz` style, -50Hz to +50Hz). The UI currently exposes rate only and sends `+0Hz` pitch.",
+            "file_path": "Server-side MP3 path under `AUDIO_EXPORT_DIR` (`processed_clips/audio` by default). Never returned directly; file streaming uses `/audio/{id}/file`.",
+            "status": "`ready` after successful synthesis; the model comment also allows `failed`, but failures generally raise before a row is created or updated.",
+            "duration_seconds": "Probed with ffprobe when available; otherwise the Edge TTS word/sentence boundary estimate or 0.0.",
+        },
+        "extra": "Deleting audio via `DELETE /audio/{id}` removes the MP3 from disk and sets any linked `video_projects.audio_id` to null. Regenerating replaces the file and deletes the old MP3. A project deletion never deletes audio; an audio deletion does not delete the project.",
+    },
+    "video_projects": {
+        "purpose": "Stores AI Video Producer projects: selected content/audio links, script text, aspect ratio, transition style, selected Pexels clip metadata, render progress, attribution summary, and final assembled MP4 metadata.",
+        "owner": "Per user; optionally linked to a content item and narration audio row.",
+        "notes": {
+            "content_item_id": "Optional FK to `content_items.id` (`SET NULL`); source script for the video.",
+            "audio_id": "Optional FK to `generated_audio.id` (`SET NULL`). Required for rendering; the route checks the attached audio is ready and its file exists.",
+            "selected_clips_json": "JSON list of stock clip objects supplied by the client and validated against the Pexels HTTPS host allowlist. Each entry includes external ID, URLs, duration, dimensions, author, source URL, and attribution text. Up to 15 clips.",
+            "status": "`draft`, `queued`, `downloading_clips`, `rendering`, `completed`, or `failed`. Project edits, render, and delete are blocked with `409` while a render is active.",
+            "progress_percent / progress_message": "Updated by the background assembly task as it downloads clips (15–50%), renders (60%), and completes (100%).",
+            "output_file_path": "Server-side final MP4 path under `VIDEO_EXPORT_DIR` (`processed_clips/assembled`). Empty until completion; never returned in JSON.",
+            "attribution_summary": "Deduplicated creator and source URL credits built from the selected stock clips.",
+            "aspect_ratio / transition_style": "Output dimensions from `9:16`, `16:9`, `1:1`; transitions `crossfade` or `none`.",
+        },
+        "extra": "Rendering runs as an in-process asyncio background task using a separate DB session factory; progress is stored in the row and polled by the frontend every 1.2 s. A successful render records a `usage_records` row (`video_assembly`, units 1). `output_ready` is derived at serialization time from completed status and file existence. Stock clips are downloaded to a temporary directory and removed after assembly; only the final MP4 is kept.",
+    },
     "memory_events": {
         "purpose": "Local audit trail of persistent-memory operations shown on the Memory page: bank ID, operation, status, sync flag, memory kind, external ID, query/context, summary, and metadata.",
         "owner": "Per user. Rows also cascade-delete with the user (except any old demo user rows removed by reset).",
@@ -302,7 +332,7 @@ lines = []
 a = lines.append
 a("# 8. Database Documentation\n")
 a("This chapter documents the relational schema created by the SQLAlchemy models and Alembic migrations. The column lists are generated directly from the live SQLAlchemy metadata in `facts.json`; the purpose text and key-column notes come from a manual review of the models, routes, and services. No application table is omitted.\n")
-a("**Summary.** 19 mapped application tables plus Alembic's `alembic_version` table (20 tables in the inspected SQLite file). SQLite enables `PRAGMA foreign_keys=ON` on every connection, so the declared cascade and nulling rules apply in both SQLite and PostgreSQL. CreatorOS uses application-level ownership checks (`user_id` filters), not database row-level security.\n")
+a("**Summary.** 21 mapped application tables plus Alembic's `alembic_version` table (22 tables in the inspected SQLite file). SQLite enables `PRAGMA foreign_keys=ON` on every connection, so the declared cascade and nulling rules apply in both SQLite and PostgreSQL. CreatorOS uses application-level ownership checks (`user_id` filters), not database row-level security.\n")
 a("![Core workspace ER diagram](diagrams/d08_er_core.png)\n")
 a("*Figure 8-1. Core identity, workspace, content, and planning entities. Diagram source: Appendix A, D08.*\n")
 a("![Operations ER diagram](diagrams/d09_er_ops.png)\n")
@@ -362,8 +392,9 @@ a("## 8.4 Migration history and schema creation\n")
 a("| Revision | Description | Relationship |\n|---|---|---|")
 a("| `4fa6bb0bdfd2` | Initial schema (`backend/alembic/versions/4fa6bb0bdfd2_initial_schema.py`) | Base revision |")
 a("| `9c1f2a7b3d4e` | Add `revoked_tokens` with unique `jti` index (`backend/alembic/versions/9c1f2a7b3d4e_add_revoked_tokens.py`) | Revises initial schema |")
+a("| `b4d2e8a1c7f0` | Add `generated_audio` and `video_projects` (`backend/alembic/versions/b4d2e8a1c7f0_add_audio_and_video_projects.py`) | Revises `9c1f2a7b3d4e`; uses batch mode for SQLite alterations |")
 a("")
-a("- The applied SQLite file contains `alembic_version` plus the 19 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.")
+a("- The applied SQLite file contains `alembic_version` plus the 21 application tables. Always inspect the current Alembic revision before a manual migration; this document did not run a migration.")
 a("- FastAPI startup calls `Base.metadata.create_all(bind=engine)`, which creates missing tables for the current models. It does not alter existing tables to add new columns. The project README gives `alembic upgrade head` as the migration command.")
 a("- On PostgreSQL in Docker Compose, the backend image command runs `alembic upgrade head` before Uvicorn starts, so migrations are applied inside the backend container; there is no separate migration service. The FastAPI lifespan then calls `create_all()` for any missing tables. Hindsight uses the same PostgreSQL instance with a separate `hindsight` schema, so its internal tables are separate from CreatorOS's 20 public tables and are not documented here.")
 a("- No database seed script is required for normal registration; subscription plans are seeded on every startup, and demo data is seeded on first demo login.\n")
@@ -373,7 +404,7 @@ a("- **Time.** Model timestamps default to `datetime.now(timezone.utc)`; the col
 a("- **JSON fields.** Lists and objects are stored in SQLAlchemy `JSON` columns: agent outputs, transcript segments, memory operations, hashtags, platforms, and metadata. They are not queryable relationally without JSON operators.")
 a("- **Soft deletes.** There is no soft-delete column on content, ideas, videos, or analytics. Deletes are hard deletes where endpoints exist. Account deletion is absent except for demo reset.")
 a("- **Legacy naming.** `generation_source` still defaults/comments around `groq_llm` even though current text generation uses Gemini and records `gemini_llm`, `offline_structural_preview`, `manual`, or seeded labels. `usage_records.action_type` comments mention Groq/Hindsight counters, while current inserts use `agent_run`, `llm_tokens`, and `video_process`. `analytics_records.is_sample_demo` defaults to true in the model; the real-metric route explicitly overrides it to false.")
-a("- **Model count discrepancy.** The README/presentation outline says 18 SQLAlchemy models; live metadata contains 19 mapped tables because `revoked_tokens` was added by migration `9c1f2a7b3d4e`. This document uses the code-verified count of 19 application tables (20 SQLite tables with `alembic_version`).")
+a("- **Model count discrepancy.** The README/presentation outline says 18 SQLAlchemy models; live metadata now contains 21 mapped tables because `revoked_tokens` was added by `9c1f2a7b3d4e` and `generated_audio`/`video_projects` by `b4d2e8a1c7f0`. This document uses the code-verified count of 21 application tables (22 SQLite tables with `alembic_version`).")
 a("- **Missing indexes for common filters.** Several frequent filters (for example `content_items.platform`, `content_ideas.status`, `agent_runs.created_at`, `analytics_records.recorded_date`) rely on primary/user indexes rather than dedicated composite indexes. This is acceptable at demo scale but should be reviewed for production volumes.\n")
 
 out = BASE / "src" / "07_database.md"

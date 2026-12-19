@@ -304,8 +304,13 @@ async def assemble_narrated_video(
                     f"Downloading stock clip {idx + 1} of {total_clips}…",
                 )
             clip_dest = tmp_dir / f"clip_{idx}_{clip.get('external_id', idx)}.mp4"
+            provider_name = str(clip.get("provider") or stock_video_service.default_provider_name)
             try:
-                await stock_video_service.download_stock_clip_safely(download_url, clip_dest)
+                await stock_video_service.download_stock_clip_safely(
+                    download_url,
+                    clip_dest,
+                    provider_name=provider_name,
+                )
             except StockVideoError as exc:
                 raise VideoAssemblyError(
                     f"Failed downloading clip #{idx + 1} ({clip.get('title', 'clip')}): {exc.message}"

@@ -1,6 +1,6 @@
 # 9. Complete API Reference
 
-This chapter documents all **53 API operations** exposed by the FastAPI application. The method, path, authentication flag, parameter list, request schema name, and response schema names come from the generated OpenAPI metadata in `facts.json`. The purpose, validation summary, behavior, error mapping, frontend usage, and implementation notes come from reading the route, schema, service, and orchestrator code. All endpoints are mounted under the `/api/v1` prefix.
+This chapter documents all **71 API operations** exposed by the FastAPI application. The method, path, authentication flag, parameter list, request schema name, and response schema names come from the generated OpenAPI metadata in `facts.json`. The purpose, validation summary, behavior, error mapping, frontend usage, and implementation notes come from reading the route, schema, service, and orchestrator code. All endpoints are mounted under the `/api/v1` prefix.
 
 ## 9.1 Conventions used by every endpoint
 
@@ -10,11 +10,11 @@ This chapter documents all **53 API operations** exposed by the FastAPI applicat
 - **Validation errors:** FastAPI returns `422` with `{"detail": [...]}`. Required-field, enum, range, and length constraints are enforced by Pydantic before route logic runs.
 - **Authentication errors:** missing/invalid/expired/revoked token → `401`. The only `403` in current routes is `/demo/reset` for a non-demo caller (login also returns `403` for an inactive account).
 - **Ownership:** Resource lookups include `user_id == current_user.id`. Other users' IDs normally produce `404`, not `403`.
-- **Rate limiting:** 11 routes use the in-memory sliding-window limiter (60-second window). The bucket name and client host form the key. The limit is 30 requests/minute by default for both auth and AI buckets. Reaching the limit returns `429`. Counters are per backend process and reset on restart.
+- **Rate limiting:** 16 routes use the in-memory sliding-window limiter (60-second window). The bucket name and client host form the key. Auth, demo, and AI buckets default to 30 requests/minute; media buckets default to 60/minute for TTS and stock search, while video render uses the AI limit (30/minute). Reaching the limit returns `429`. Counters are per backend process and reset on restart.
 - **Response schemas:** generated OpenAPI label `Successful Response` is used for several endpoints whose actual dictionary shape is described in each entry. Exact field lists for shared schemas are in Appendix D (Schema Reference).
-- **Frontend coverage:** all pages call only a subset of the 53 operations. Entries marked "not called by the frontend" are still live API endpoints. Known API-only operations include `/demo/info`, `/memory/status`, `/memory/gemini-status`, `/memory/groq-status`, `/content/learning/history`, `POST /content` (manual create), `/agents/runs/{id}`, `/health`, and `GET /video/{id}`.
+- **Frontend coverage:** all pages and media components call only a subset of the 71 operations. Entries marked "not called by the frontend" are still live API endpoints. Known API-only operations include `/demo/info`, `/memory/status`, `/memory/gemini-status`, `/memory/groq-status`, `/content/learning/history`, `POST /content` (manual create), `/agents/runs/{id}`, `/health`, `GET /video/{id}`, `GET /audio/{id}`, `DELETE /audio/{id}`, and `DELETE /video-studio/projects/{id}`.
 
-## 9.2 Endpoint index (53 operations)
+## 9.2 Endpoint index (71 operations)
 
 | ID | Group | Method | Path | Auth | Rate-limited | Request schema/params | Response |
 |---|---|---|---|---|---|---|---|
@@ -71,6 +71,24 @@ This chapter documents all **53 API operations** exposed by the FastAPI applicat
 | API-51 | Video Intelligence | `PATCH` | `/api/v1/video/clips/{clip_id}` | JWT | No | `UpdateClipRequest` | 200: VideoClipResponse; 422: HTTPValidationError |
 | API-52 | Video Intelligence | `POST` | `/api/v1/video/clips/{clip_id}/export` | JWT | No | clip_id* | 200: VideoClipResponse; 422: HTTPValidationError |
 | API-53 | Video Intelligence | `GET` | `/api/v1/video/clips/{clip_id}/download` | JWT | No | clip_id* | 200: Successful Response; 422: HTTPValidationError |
+| API-54 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio/voices` | JWT | No | locale, q | 200: array[TTSVoiceInfo]; 422: HTTPValidationError |
+| API-55 | Audio Narration (Edge TTS) | `POST` | `/api/v1/audio/generate` | JWT | Yes (media_tts) | `GenerateAudioRequest` | 201: GeneratedAudioResponse; 422: HTTPValidationError |
+| API-56 | Audio Narration (Edge TTS) | `POST` | `/api/v1/audio/{audio_id}/regenerate` | JWT | Yes (media_tts) | `RegenerateAudioRequest` | 200: GeneratedAudioResponse; 422: HTTPValidationError |
+| API-57 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio` | JWT | No | content_item_id | 200: array[GeneratedAudioResponse]; 422: HTTPValidationError |
+| API-58 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio/{audio_id}` | JWT | No | audio_id* | 200: GeneratedAudioResponse; 422: HTTPValidationError |
+| API-59 | Audio Narration (Edge TTS) | `GET` | `/api/v1/audio/{audio_id}/file` | JWT | No | audio_id*, download | 200: Successful Response; 422: HTTPValidationError |
+| API-60 | Audio Narration (Edge TTS) | `DELETE` | `/api/v1/audio/{audio_id}` | JWT | No | audio_id* | 200: Successful Response; 422: HTTPValidationError |
+| API-61 | Stock Video Search (Pexels) | `GET` | `/api/v1/stock-videos/capabilities` | JWT | No | — | 200: Successful Response |
+| API-62 | Stock Video Search (Pexels) | `GET` | `/api/v1/stock-videos/search` | JWT | Yes (media_stock) | query*, orientation, size, page, per_page, min_duration, max_duration | 200: StockVideoSearchResponse; 422: HTTPValidationError |
+| API-63 | Stock Video Search (Pexels) | `POST` | `/api/v1/stock-videos/extract-scenes` | JWT | Yes (media_stock) | `ExtractScenesRequest` | 200: ExtractScenesResponse; 422: HTTPValidationError |
+| API-64 | AI Video Production | `GET` | `/api/v1/video-studio/capabilities` | JWT | No | — | 200: Successful Response |
+| API-65 | AI Video Production | `GET` | `/api/v1/video-studio/projects` | JWT | No | — | 200: array[VideoProjectResponse] |
+| API-66 | AI Video Production | `POST` | `/api/v1/video-studio/projects` | JWT | No | `CreateVideoProjectRequest` | 201: VideoProjectResponse; 422: HTTPValidationError |
+| API-67 | AI Video Production | `GET` | `/api/v1/video-studio/projects/{project_id}` | JWT | No | project_id* | 200: VideoProjectResponse; 422: HTTPValidationError |
+| API-68 | AI Video Production | `PATCH` | `/api/v1/video-studio/projects/{project_id}` | JWT | No | `UpdateVideoProjectRequest` | 200: VideoProjectResponse; 422: HTTPValidationError |
+| API-69 | AI Video Production | `POST` | `/api/v1/video-studio/projects/{project_id}/render` | JWT | Yes (media_render) | project_id* | 202: VideoProjectResponse; 422: HTTPValidationError |
+| API-70 | AI Video Production | `GET` | `/api/v1/video-studio/projects/{project_id}/file` | JWT | No | project_id*, download | 200: Successful Response; 422: HTTPValidationError |
+| API-71 | AI Video Production | `DELETE` | `/api/v1/video-studio/projects/{project_id}` | JWT | No | project_id* | 200: Successful Response; 422: HTTPValidationError |
 
 `*` in the request column marks a required path or query parameter. Path parameters are always required.
 
@@ -1372,10 +1390,454 @@ This chapter documents all **53 API operations** exposed by the FastAPI applicat
 
 **Notes.** The server-side file path is never returned in JSON. Not rate-limited.
 
-## 9.14 API reference verification notes
+## 9.14 Audio Narration (Edge TTS)
 
-- **Count.** 53 operations match the live FastAPI route table and `facts.json`. The 11 rate-limited routes match the `dependencies=[Depends(_ai_limit/_auth_rate_limit/_demo_limit)]` declarations in source; logout is not limited.
+### 9.14.1 API-54 — GET `/api/v1/audio/voices`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** List Microsoft Edge TTS neural voices available for narration.
+
+**Request.** Optional query `locale` and `q` (case-insensitive search across voice name, friendly name, locale, language, gender).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `locale` | query | No | `string | null` |
+| `q` | query | No | `string | null` |
+
+**Behavior and side effects.** Calls `tts_service.list_voices()`, which uses an in-memory voice cache with a one-hour TTL; filters by locale prefix or text query; sorts by locale and short name.
+
+**Response.** OpenAPI responses: `200` array[TTSVoiceInfo]; `422` HTTPValidationError. `200 TTSVoiceInfo[]`: short_name, friendly_name, locale, language, gender, personalities[].
+
+**Errors.** `504` timeout fetching voices without cache; `503` upstream voice service unavailable without cache; `401`; TTS errors are mapped from `TTSServiceError`.
+
+**Frontend mapping.** `AudioNarrationPanel` loads this on mount (both the Studio compact panel and the Video Producer narration panel).
+
+**Notes.** No rate limit. Edge TTS has no API key; it uses Microsoft's online voice service. If a refresh fails but a cached list exists, the cached list is returned.
+
+### 9.14.2 API-55 — POST `/api/v1/audio/generate`
+
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 30/min default).
+
+**Request schema:** `GenerateAudioRequest` (`application/json`).
+
+**Purpose.** Synthesize narration text into an MP3 with Edge TTS and save it as a reusable audio record.
+
+**Request.** JSON body `GenerateAudioRequest`: optional `title` (max 255), `content_item_id`, `text` (max 15,000); `voice` (default `en-US-AriaNeural`, 3–120 chars), `rate` matching `^[+-]\d{1,3}%$` (default `+0%`), `pitch` matching `^[+-]\d{1,3}Hz$` (default `+0Hz`).
+
+| Body field | Type | Required | Constraints / default |
+|---|---|---|---|
+| `title` | `string | null` | No | — |
+| `content_item_id` | `integer | null` | No | — |
+| `text` | `string | null` | No | — |
+| `voice` | `string` | No | min len 3; max len 120; default `en-US-AriaNeural` |
+| `rate` | `string` | No | default `+0%` |
+| `pitch` | `string` | No | default `+0Hz` |
+
+**Behavior and side effects.** Rate-limited (bucket `media_tts`, 60/min default). Verifies an optional content item belongs to the caller. If `text` is empty and a content item is supplied, composes text from hook + body + CTA. Rejects empty text (`400`). Title falls back to the content item title or the first 80 characters of text. Validates text length (config `EDGE_TTS_MAX_CHARS` 15,000), voice name pattern/catalog, rate (-50% to +100%), and pitch (-50Hz to +50Hz); streams MP3 through a temporary file; probes duration with ffprobe, falling back to Edge TTS boundary timing. Inserts `GeneratedAudio` status `ready` and a `tts_audio` usage record; commits.
+
+**Response.** OpenAPI responses: `201` GeneratedAudioResponse; `422` HTTPValidationError. `201 GeneratedAudioResponse`: id, content_item_id, title, source_text, voice, language, rate, pitch, mime_type (`audio/mpeg`), size_bytes, duration_seconds, status, error_message, audio_ready, timestamps.
+
+**Errors.** `404` content item not owned/missing; `400` empty text or TTS parameter validation; `422` schema validation; `502` upstream synthesis error; `504` Edge TTS timeout; `429` own limiter; `401`.
+
+**Frontend mapping.** `AudioNarrationPanel` **Generate Audio (MP3)** / **Generate New Audio**; sends title, content_item_id, text, selected voice, rate, and `pitch: '+0Hz'`.
+
+**Notes.** MP3 is stored under `AUDIO_EXPORT_DIR`. Edge TTS has no project API key, but it requires outbound network access to Microsoft's service. Voice catalog fetch failure during synthesis is tolerated so the synthesize call can still be attempted; the result is reported honestly.
+
+### 9.14.3 API-56 — POST `/api/v1/audio/{audio_id}/regenerate`
+
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_tts`, 30/min default).
+
+**Request schema:** `RegenerateAudioRequest` (`application/json`).
+
+**Purpose.** Re-synthesize an existing narration record with updated text, voice, rate, pitch, or title.
+
+**Request.** Path `audio_id`; JSON body `RegenerateAudioRequest`: optional `title`, `text`, `voice`, `rate`, `pitch`.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `audio_id` | path | Yes | `integer` |
+
+| Body field | Type | Required | Constraints / default |
+|---|---|---|---|
+| `title` | `string | null` | No | — |
+| `text` | `string | null` | No | — |
+| `voice` | `string | null` | No | — |
+| `rate` | `string | null` | No | — |
+| `pitch` | `string | null` | No | — |
+
+**Behavior and side effects.** Rate-limited (`media_tts`). Loads the owned audio record, uses existing values for omitted fields, synthesizes a new MP3, probes duration, updates the record fields in place, records a `tts_audio_regen` usage row, commits, and deletes the previous MP3 file if its path changed.
+
+**Response.** OpenAPI responses: `200` GeneratedAudioResponse; `422` HTTPValidationError. `200 GeneratedAudioResponse` for the updated record.
+
+**Errors.** `404` audio not owned/missing; `400` TTS validation; `502` upstream synthesis error; `504` timeout; `429` limiter; `422`; `401`.
+
+**Frontend mapping.** `AudioNarrationPanel` **Regenerate Current** when an audio record is selected/current; also called when no current audio exists (it then creates new audio).
+
+**Notes.** No new audio record is created; the same row ID and file link stay. Any video project linked to this audio sees the updated file and duration.
+
+### 9.14.4 API-57 — GET `/api/v1/audio`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** List the creator's saved narration records.
+
+**Request.** Optional query `content_item_id` to filter by linked content item.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `content_item_id` | query | No | `integer | null` |
+
+**Behavior and side effects.** Returns up to 50 owned `GeneratedAudio` rows ordered by `updated_at` descending; each is serialized with `audio_ready` derived from status, stored path, and file existence.
+
+**Response.** OpenAPI responses: `200` array[GeneratedAudioResponse]; `422` HTTPValidationError. `200 GeneratedAudioResponse[]`.
+
+**Errors.** `401`.
+
+**Frontend mapping.** `VideoProducerStudio` workspace load and `AudioNarrationPanel` saved-audio selector.
+
+**Notes.** Fixed limit of 50; no pagination.
+
+### 9.14.5 API-58 — GET `/api/v1/audio/{audio_id}`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Fetch one generated audio record.
+
+**Request.** Path `audio_id` (integer).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `audio_id` | path | Yes | `integer` |
+
+**Behavior and side effects.** Loads the audio row by ID and `user_id` and serializes it.
+
+**Response.** OpenAPI responses: `200` GeneratedAudioResponse; `422` HTTPValidationError. `200 GeneratedAudioResponse`.
+
+**Errors.** `404` not found/not owned; `401`.
+
+**Frontend mapping.** Not called directly by the frontend; list and generate responses supply the panel state.
+
+**Notes.** Does not return the server file path.
+
+### 9.14.6 API-59 — GET `/api/v1/audio/{audio_id}/file`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Stream an MP3 for preview or download it as an attachment.
+
+**Request.** Path `audio_id`; optional query `download` (default false).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `audio_id` | path | Yes | `integer` |
+| `download` | query | No | `boolean` |
+
+**Behavior and side effects.** Checks ownership and readiness (`status == "ready"` with a path), then returns `FileResponse` with `audio/mpeg`, a sanitized filename from the title, and disposition `inline` or `attachment`.
+
+**Response.** OpenAPI responses: `200` Successful Response; `422` HTTPValidationError. `200` MP3 binary stream.
+
+**Errors.** `404` audio not owned/missing or file missing on disk; `409` audio status not ready or no path; `401`.
+
+**Frontend mapping.** `AudioNarrationPanel` uses `fetchAuthorizedBlobUrl('/audio/{id}/file')` for the inline audio preview and `downloadAuthorizedFile('/audio/{id}/file?download=true', ...)` for **Download MP3**.
+
+**Notes.** Not rate-limited; requires Bearer auth, so the browser must fetch with the header rather than use a bare `<audio src>`.
+
+### 9.14.7 API-60 — DELETE `/api/v1/audio/{audio_id}`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Delete a saved narration record and its MP3 file.
+
+**Request.** Path `audio_id` (integer).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `audio_id` | path | Yes | `integer` |
+
+**Behavior and side effects.** Checks ownership, deletes the row (linked `video_projects.audio_id` becomes null), commits, then removes the MP3 from disk if it is inside the audio export directory.
+
+**Response.** OpenAPI responses: `200` Successful Response; `422` HTTPValidationError. `200 {deleted: true, id: audio_id}`.
+
+**Errors.** `404` not owned/missing; `401`.
+
+**Frontend mapping.** No delete button in the current narration panel or Video Producer UI; available through API clients.
+
+**Notes.** Deleting audio does not delete video projects. A project that relied on it can no longer render until another audio is attached.
+
+## 9.15 Stock Video Search (Pexels)
+
+### 9.15.1 API-61 — GET `/api/v1/stock-videos/capabilities`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Report whether Pexels stock video search is configured and related limits.
+
+**Request.** None.
+
+**Behavior and side effects.** Reads Pexels key presence and settings.
+
+**Response.** OpenAPI responses: `200` Successful Response. `200 {provider: "pexels", configured, max_clip_mb, attribution_required: true}`.
+
+**Errors.** `401`.
+
+**Frontend mapping.** `VideoProducerStudio` banner; it also reads `/video-studio/capabilities` for the same flag.
+
+**Notes.** Does not call Pexels; it does not prove the key is valid.
+
+### 9.15.2 API-62 — GET `/api/v1/stock-videos/search`
+
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 30/min default).
+
+**Purpose.** Search Pexels for stock video clips and return normalized metadata and attribution fields.
+
+**Request.** Query: required `query` (1–200 chars); optional `orientation` (landscape|portrait|square), `size` (small|medium|large), `page` (1–50, default 1), `per_page` (1–30, default 12), `min_duration` (>=1), `max_duration` (>=1).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `query` | query | Yes | `string` |
+| `orientation` | query | No | `string | null` |
+| `size` | query | No | `string | null` |
+| `page` | query | No | `integer` |
+| `per_page` | query | No | `integer` |
+| `min_duration` | query | No | `integer | null` |
+| `max_duration` | query | No | `integer | null` |
+
+**Behavior and side effects.** Rate-limited (bucket `media_stock`, 60/min default). Requires `PEXELS_API_KEY`; calls `https://api.pexels.com/videos/search` with the key in the `Authorization` header. Picks an efficient preview MP4 and an HD MP4 up to 1080p, formats title/aspect ratio, builds author/source/attribution fields, and parses rate-limit headers.
+
+**Response.** OpenAPI responses: `200` StockVideoSearchResponse; `422` HTTPValidationError. `200 StockVideoSearchResponse`: provider, query, page, per_page, total_results, rate_limit_remaining, rate_limit_reset, results[] (external_id, title, thumbnail_url, preview_url, download_url, duration, width, height, aspect_ratio, author fields, source_url, attribution_text).
+
+**Errors.** `503` Pexels key missing or connection error; `504` Pexels timeout; `502` Pexels auth or upstream error; `429` Pexels rate limit or own limiter; `422` invalid query params; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` **Search Footage**; sends query, orientation filter (default portrait), page, per_page=9; supports Previous/Next page buttons.
+
+**Notes.** Prefix `/stock-videos/search` returns Pexels metadata; the backend does not proxy preview video bytes. The browser displays Pexels-hosted previews, and nginx CSP allows `images.pexels.com` and `*.pexels.com` media.
+
+### 9.15.3 API-63 — POST `/api/v1/stock-videos/extract-scenes`
+
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_stock`, 30/min default).
+
+**Request schema:** `ExtractScenesRequest` (`application/json`).
+
+**Purpose.** Split a script into up to eight visual scene suggestions with short stock-video search queries.
+
+**Request.** JSON body `ExtractScenesRequest`: optional `content_item_id`, `script_text` (max 15,000); `max_scenes` (1–8, default 5); `use_ai` (default true).
+
+| Body field | Type | Required | Constraints / default |
+|---|---|---|---|
+| `content_item_id` | `integer | null` | No | — |
+| `script_text` | `string | null` | No | — |
+| `max_scenes` | `integer` | No | min 1.0; max 8.0; default `5` |
+| `use_ai` | `boolean` | No | default `true` |
+
+**Behavior and side effects.** Rate-limited (`media_stock`). If `script_text` is empty, loads the owned content item and composes hook/body/CTA; `404` if missing and `400` if neither has text. Splits lines/sentences. If `use_ai` is true and Gemini is configured, calls Gemini structured output for scene queries; any `GeminiServiceError` is swallowed and it falls back to local keyword extraction. Returns `extraction_source` as `gemini_llm` or `keyword_extractor`.
+
+**Response.** OpenAPI responses: `200` ExtractScenesResponse; `422` HTTPValidationError. `200 ExtractScenesResponse`: scenes[] (scene_number, scene_text, search_query, mood_or_visual) and extraction_source.
+
+**Errors.** `404` content item not owned/missing; `400` empty script; `422` validation; `429` own limiter; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` **Extract Scene Ideas**; sends script_text when present, otherwise content_item_id, max_scenes=5, use_ai=true; fills the search query with the first scene if the search box is empty.
+
+**Notes.** Gemini failure does not produce an error here; the response honestly reports the keyword fallback source. No LLM token usage is recorded for this direct Gemini call.
+
+## 9.16 AI Video Production
+
+### 9.16.1 API-64 — GET `/api/v1/video-studio/capabilities`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Report readiness of the AI Video Producer components.
+
+**Request.** None.
+
+**Behavior and side effects.** Checks FFmpeg, always reports Edge TTS available, checks Pexels key presence, and lists supported dimensions and transitions.
+
+**Response.** OpenAPI responses: `200` Successful Response. `200 {ffmpeg_available, edge_tts_available: true, pexels_configured, max_stock_clip_mb, aspect_ratios: ["9:16","16:9","1:1"], transitions: ["crossfade","none"]}`.
+
+**Errors.** `401`.
+
+**Frontend mapping.** `VideoProducerStudio` workspace load and capability banner.
+
+**Notes.** `edge_tts_available` is a static true flag; actual TTS availability is discovered on first voice/synthesis call.
+
+### 9.16.2 API-65 — GET `/api/v1/video-studio/projects`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** List recent AI Video Producer projects for the creator.
+
+**Request.** None.
+
+**Behavior and side effects.** Returns up to 40 owned `VideoProject` rows ordered by `updated_at` descending, with attached audio serialized and `output_ready` derived from status and file existence.
+
+**Response.** OpenAPI responses: `200` array[VideoProjectResponse]. `200 VideoProjectResponse[]`.
+
+**Errors.** `401`.
+
+**Frontend mapping.** `VideoProducerStudio` workspace load; populates the saved projects selector and restores the first project when none is active.
+
+**Notes.** Fixed limit of 40; no pagination.
+
+### 9.16.3 API-66 — POST `/api/v1/video-studio/projects`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Request schema:** `CreateVideoProjectRequest` (`application/json`).
+
+**Purpose.** Create a draft video project with script, optional audio and content links, aspect ratio, transition, and selected stock clips.
+
+**Request.** JSON body `CreateVideoProjectRequest`: `title` (2–255); optional `content_item_id`, `audio_id`, `script_text` (max 15,000); `aspect_ratio` in `9:16|16:9|1:1` (default 9:16); `transition_style` in `crossfade|none`; `selected_clips` up to 15 `StockVideoClipItem` objects.
+
+| Body field | Type | Required | Constraints / default |
+|---|---|---|---|
+| `title` | `string` | Yes | min len 2; max len 255 |
+| `content_item_id` | `integer | null` | No | — |
+| `audio_id` | `integer | null` | No | — |
+| `script_text` | `string` | No | max len 15000; default empty |
+| `aspect_ratio` | `string` | No | enum: `9:16`, `16:9`, `1:1`; default `9:16` |
+| `transition_style` | `string` | No | enum: `crossfade`, `none`; default `crossfade` |
+| `selected_clips` | `array<StockVideoClipItem>` | No | — |
+
+**Behavior and side effects.** Verifies owned content item and audio. Validates every selected clip `download_url` as HTTPS on a Pexels host (`allow_cdn_redirect=false`), adds default attribution text if empty, stores cleaned clips as JSON, builds a deduplicated attribution summary, and inserts a `draft` project at 0% progress.
+
+**Response.** OpenAPI responses: `201` VideoProjectResponse; `422` HTTPValidationError. `201 VideoProjectResponse` (id, links, title, script, aspect/transition, selected clips, draft status, progress, attribution, error, audio, timestamps).
+
+**Errors.** `404` referenced content/audio not owned or missing; `400` invalid clip URL host/scheme/port/credentials; `422` schema validation; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` `persistProject()` creates a project automatically on first save/audio attach/clip selection if none is active.
+
+**Notes.** No stock clip is downloaded at creation time. Clip download hosts are restricted initially to `pexels.com`.
+
+### 9.16.4 API-67 — GET `/api/v1/video-studio/projects/{project_id}`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Fetch one owned video project with status, progress, audio, and output metadata.
+
+**Request.** Path `project_id` (integer).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `project_id` | path | Yes | `integer` |
+
+**Behavior and side effects.** Loads the project with its audio relation and serializes it, including derived `output_ready`.
+
+**Response.** OpenAPI responses: `200` VideoProjectResponse; `422` HTTPValidationError. `200 VideoProjectResponse`.
+
+**Errors.** `404` not owned/missing; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` polls this endpoint every 1.2 seconds while status is queued, downloading_clips, or rendering.
+
+**Notes.** No rate limit. Polling is cleared when the status leaves the active render states.
+
+### 9.16.5 API-68 — PATCH `/api/v1/video-studio/projects/{project_id}`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Request schema:** `UpdateVideoProjectRequest` (`application/json`).
+
+**Purpose.** Update project fields, references, audio attachment, or selected clips.
+
+**Request.** Path `project_id`; JSON body `UpdateVideoProjectRequest`: optional `title`, `content_item_id`, `audio_id`, `clear_audio` (default false), `script_text`, `aspect_ratio`, `transition_style`, `selected_clips` (up to 15).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `project_id` | path | Yes | `integer` |
+
+| Body field | Type | Required | Constraints / default |
+|---|---|---|---|
+| `title` | `string | null` | No | — |
+| `content_item_id` | `integer | null` | No | — |
+| `audio_id` | `integer | null` | No | — |
+| `clear_audio` | `boolean` | No | default `false` |
+| `script_text` | `string | null` | No | — |
+| `aspect_ratio` | `string | null` | No | — |
+| `transition_style` | `string | null` | No | — |
+| `selected_clips` | `array<StockVideoClipItem> | null` | No | — |
+
+**Behavior and side effects.** Rejects edits with `409` while the project is queued/downloading/rendering. Verifies referenced content/audio ownership. If `clear_audio` is true, sets `audio_id=None`; otherwise a provided `audio_id` is applied. Selected clips are validated and attribution summary rebuilt; commits.
+
+**Response.** OpenAPI responses: `200` VideoProjectResponse; `422` HTTPValidationError. `200 VideoProjectResponse`.
+
+**Errors.** `404` project not owned/missing or referenced resource missing; `409` render in progress; `400` invalid clip URL; `422` validation; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` `persistProject()` on project switch, audio ready, clip add/remove/reorder/replace, and before render; sends `clear_audio` based on whether audio is null.
+
+**Notes.** Note the schema cannot set `content_item_id` or `audio_id` to null without `clear_audio` (for audio). `selected_clips` replaces the full ordered list.
+
+### 9.16.6 API-69 — POST `/api/v1/video-studio/projects/{project_id}/render`
+
+**Auth:** JWT required. **Rate limit:** Rate-limited (bucket `media_render`, 30/min default).
+
+**Purpose.** Start background assembly of narration + stock clips into a final MP4.
+
+**Request.** Path `project_id`; no body.
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `project_id` | path | Yes | `integer` |
+
+**Behavior and side effects.** Rate-limited (bucket `media_render`, uses `RATE_LIMIT_AI_PER_MINUTE`, 30/min default). Preconditions: owned project (`404`); not already active (`409`); FFmpeg available (`422`); attached audio exists, is ready, and its file exists (`400`); at least one selected clip (`400`). Sets status `queued`, progress 5, clears prior error, rebuilds attribution, commits, creates an asyncio background task with a new DB session factory, and returns `202` with the queued project.
+
+**Response.** OpenAPI responses: `202` VideoProjectResponse; `422` HTTPValidationError. `202 VideoProjectResponse` in `queued` state; progress is then read via GET polling.
+
+**Errors.** `404` project not owned/missing; `409` already rendering; `422` FFmpeg missing; `400` missing/unready audio or no clips; `429` own limiter; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` **Generate Final Video**; first persists the project, then starts render and polls until completed or failed.
+
+**Notes.** The background task downloads each Pexels clip safely (HTTPS host allowlist with CDN redirect suffix allowlist up to 4 hops, DNS resolution checked against private/loopback/link-local/reserved IPs, content-type check, `MAX_STOCK_CLIP_MB` 80 MB cap), probes duration/resolution, plans a timeline that trims clips proportionally or loops them to match narration duration, uses crossfade or concat, scales/crops to selected aspect, encodes libx264/AAC with a 240-second timeout, stores the MP4 under `VIDEO_EXPORT_DIR`, and records `usage_records` (`video_assembly`, units 1). Failures mark the project `failed` with selections preserved. Tasks run in the backend process; a restart interrupts active renders, and there is no external job queue.
+
+### 9.16.7 API-70 — GET `/api/v1/video-studio/projects/{project_id}/file`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Stream the final assembled MP4 or download it as an attachment.
+
+**Request.** Path `project_id`; optional query `download` (default false).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `project_id` | path | Yes | `integer` |
+| `download` | query | No | `boolean` |
+
+**Behavior and side effects.** Checks ownership and that status is `completed` with an output path; checks file exists; returns `FileResponse` as `video/mp4` with a sanitized title-based filename and disposition `inline`/`attachment`.
+
+**Response.** OpenAPI responses: `200` Successful Response; `422` HTTPValidationError. `200` MP4 binary stream.
+
+**Errors.** `404` project not owned/missing or output file missing; `409` project not completed; `401`.
+
+**Frontend mapping.** `VideoProducerStudio` loads the final preview with `fetchAuthorizedBlobUrl(".../file")` and downloads with `downloadAuthorizedFile(".../file?download=true", safeName)`.
+
+**Notes.** Not rate-limited. Output file path is never returned in JSON.
+
+### 9.16.8 API-71 — DELETE `/api/v1/video-studio/projects/{project_id}`
+
+**Auth:** JWT required. **Rate limit:** Not rate-limited.
+
+**Purpose.** Delete a video project and its output MP4.
+
+**Request.** Path `project_id` (integer).
+
+| Parameter | In | Required | Type |
+|---|---|---|---|
+| `project_id` | path | Yes | `integer` |
+
+**Behavior and side effects.** Rejects with `409` while a render is active; otherwise deletes the project row, commits, and removes the assembled output file if it exists inside the export directory.
+
+**Response.** OpenAPI responses: `200` Successful Response; `422` HTTPValidationError. `200 {deleted: true, id: project_id}`.
+
+**Errors.** `404` not owned/missing; `409` active render; `401`.
+
+**Frontend mapping.** No delete button in the current Video Producer UI; available to API clients.
+
+**Notes.** Deleting a project does not delete generated narration audio or source stock clips (stock clips were temporary and already removed).
+
+## 9.17 API reference verification notes
+
+- **Count.** 71 operations match the live FastAPI route table and `facts.json` at commit `5ecfd74` (the earlier 53-route snapshot predated the audio, stock-video, and video-production commit). The 16 rate-limited routes match the `dependencies=[Depends(...)]` declarations in source; logout is not limited.
 - **Second-pass corrections.** Source re-check found that `POST /content/{id}/regenerate-section` falls back only when the Gemini key is missing (configured failures raise), that clip time clamping occurs in `VideoIntelligenceAgent` rather than the analyze route, that `GET /calendar` entries are filtered only by an upper bound in the UI, and that Axios uses the relative base `/api/v1` with Vite/nginx proxies. This chapter and the affected chapters/diagrams reflect the corrected behavior.
 - **Legacy naming.** `generation_source` still documents `groq_llm` as a default/comment, but active general text generation uses Gemini and writes `gemini_llm`, `offline_structural_preview`, or `manual`; demo seeds use `manual`.
 - **Unverified live behavior.** Real Gemini, Groq, Hindsight, and FFmpeg calls were not exercised during documentation because credentials, services, or binaries were absent. Request/response shapes are verified from code and the existing mocked tests, not from live external responses.
+
+- **Media-production additions (second pass).** 18 routes added by commit `5ecfd74` are documented: 7 audio narration routes, 3 stock-video routes, and 8 video-production routes. Background render uses an in-process asyncio task, not a worker queue. Edge TTS and Pexels live calls were not executed during documentation.
 

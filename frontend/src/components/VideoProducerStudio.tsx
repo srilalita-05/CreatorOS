@@ -77,7 +77,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
   const [scenes, setScenes] = useState<SceneSuggestion[]>([])
   const [extractingScenes, setExtractingScenes] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [orientationFilter, setOrientationFilter] = useState<'all' | 'portrait' | 'landscape' | 'square'>('portrait')
+  const [orientationFilter, setOrientationFilter] = useState<'all' | 'portrait' | 'landscape' | 'square'>('all')
   const [searchResults, setSearchResults] = useState<StockVideoClipItem[]>([])
   const [searchPage, setSearchPage] = useState(1)
   const [totalResults, setTotalResults] = useState(0)
@@ -464,9 +464,9 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            Stock Video (Pexels):{' '}
-            <strong className={caps.pexels_configured ? 'text-emerald-300' : 'text-amber-300'}>
-              {caps.pexels_configured ? 'Connected' : 'API key required (PEXELS_API_KEY)'}
+            Stock Video (Pixabay):{' '}
+            <strong className={caps.pixabay_configured ? 'text-emerald-300' : 'text-amber-300'}>
+              {caps.pixabay_configured ? 'Connected' : 'API key required (PIXABAY_API_KEY)'}
             </strong>
           </span>
           <span aria-hidden="true">·</span>
@@ -485,7 +485,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           <div>
             <h2 className="text-base font-bold text-white">Video Production Project</h2>
             <p className="text-xs text-slate-400">
-              Combine your script narration with Pexels stock clips into a synchronized final MP4.
+              Combine your script narration with Pixabay stock clips into a synchronized final MP4.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -615,13 +615,13 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
         />
       </section>
 
-      {/* Step 3: Stock Footage Search (Pexels) */}
+      {/* Step 3: Stock Footage Search (Pixabay) */}
       <section className="glass-panel space-y-4 rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-semibold text-white">
               <Film className="h-4 w-4 text-blue-400" aria-hidden="true" />
-              Stock Footage Search (Pexels)
+              Stock Footage Search (Pixabay)
             </h3>
             <p className="text-xs text-slate-400">
               Search by keywords or extract visual scene queries from your script.
@@ -676,7 +676,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Pexels stock video (e.g. college student laptop, coding workspace)…"
+              placeholder="Search Pixabay stock video (e.g. college student laptop, coding workspace)…"
               aria-label="Stock video search query"
               className="w-full rounded-xl border border-slate-700 bg-slate-950/75 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-500"
             />
@@ -742,8 +742,8 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
                         <span className="absolute bottom-2 right-2 rounded-md bg-slate-950/85 px-2 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums">
                           {clip.duration}s · {clip.aspect_ratio}
                         </span>
-                        <span className="absolute left-2 top-2 rounded-md bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-blue-300">
-                          Pexels
+                        <span className="absolute left-2 top-2 rounded-md bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium capitalize text-blue-300">
+                          {clip.provider}
                         </span>
                       </div>
 
@@ -815,7 +815,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
             {totalResults > 9 && (
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span className="tabular-nums">
-                  Page {searchPage} · {totalResults.toLocaleString()} results on Pexels
+                  Page {searchPage} · {totalResults.toLocaleString()} results on Pixabay
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -840,8 +840,8 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400">
-            {caps && !caps.pexels_configured
-              ? 'Add PEXELS_API_KEY in .env on the backend to search and preview live Pexels stock videos.'
+            {caps && !caps.pixabay_configured
+              ? 'Add PIXABAY_API_KEY in .env on the backend to search and preview live Pixabay stock videos.'
               : 'Search keywords above or click “Suggest Scenes from Script” to find stock video footage.'}
           </div>
         )}
@@ -1064,7 +1064,7 @@ export function VideoProducerStudio({ initialContentId = null }: VideoProducerSt
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-indigo-300 hover:underline"
               >
-                View original on Pexels
+                View original on Pixabay
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <button

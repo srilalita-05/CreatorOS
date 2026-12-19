@@ -15,6 +15,11 @@ erDiagram
   USERS ||--o{ CONTENT_ITEMS : "user_id (CASCADE)"
   AGENT_RUNS |o--o{ CONTENT_ITEMS : "agent_run_id (SET NULL)"
   USERS ||--o{ REVOKED_TOKENS : "logical only, via JWT subject"
+  USERS ||--o{ GENERATED_AUDIO : "user_id (CASCADE)"
+  CONTENT_ITEMS |o--o{ GENERATED_AUDIO : "content_item_id (SET NULL)"
+  USERS ||--o{ VIDEO_PROJECTS : "user_id (CASCADE)"
+  CONTENT_ITEMS |o--o{ VIDEO_PROJECTS : "content_item_id (SET NULL)"
+  GENERATED_AUDIO |o--o{ VIDEO_PROJECTS : "audio_id (SET NULL)"
 
   AGENT_RUNS {
     int id PK
@@ -77,4 +82,22 @@ erDiagram
     int id PK
     string jti UK
     datetime expires_at
+  }
+  GENERATED_AUDIO {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    string voice
+    string status
+    float duration_seconds
+  }
+  VIDEO_PROJECTS {
+    int id PK
+    int user_id FK
+    int content_item_id FK
+    int audio_id FK
+    string aspect_ratio
+    string status
+    int progress_percent
+    string output_file_path
   }

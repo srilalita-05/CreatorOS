@@ -60,10 +60,11 @@ class Settings(BaseSettings):
     EDGE_TTS_MAX_CHARS: int = 15000
     EDGE_TTS_TIMEOUT_SECONDS: float = 45.0
 
-    # --- Stock Video Search (Pexels Video API) ---
-    PEXELS_API_KEY: str = ""
-    PEXELS_API_BASE_URL: str = "https://api.pexels.com/videos"
-    PEXELS_TIMEOUT_SECONDS: float = 20.0
+    # --- Stock Video Search (Pixabay Video API) ---
+    PIXABAY_API_KEY: str = ""
+    PIXABAY_API_BASE_URL: str = "https://pixabay.com/api/videos/"
+    PIXABAY_TIMEOUT_SECONDS: float = 20.0
+    PIXABAY_CACHE_TTL_SECONDS: int = 86400
     MAX_STOCK_CLIP_MB: int = 80
 
     RATE_LIMIT_AUTH_PER_MINUTE: int = 30

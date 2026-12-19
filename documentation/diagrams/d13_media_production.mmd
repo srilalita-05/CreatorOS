@@ -1,0 +1,44 @@
+flowchart TD
+  subgraph Input["Script and narration"]
+    SCRIPT["Studio draft or typed script<br/>hook, body, CTA"] --> TTS_UI["AudioNarrationPanel<br/>voice, rate, script"]
+    TTS_UI -->|"GET /audio/voices"| TTS_API["audio routes (7, /api/v1/audio)"]
+    TTS_UI -->|"POST /audio/generate or /{id}/regenerate"| TTS_API
+    TTS_API --> TTS_SVC["EdgeTTSService"] --> EDGE["Microsoft Edge TTS<br/>online neural speech (no key)"]
+    TTS_SVC --> MP3["MP3 file<br/>processed_clips/audio"]
+    TTS_API --> AUDIO_DB[("generated_audio")]
+    TTS_API --> USAGE[("usage_records<br/>tts_audio / tts_audio_regen")]
+  end
+
+  subgraph Project["Video Producer project"]
+    SCRIPT -->|"Produce Video with Stock Footage button"| UI["VideoProducerStudio<br/>/video default tab"]
+    UI -->|"GET /video-studio/capabilities, /content, /audio, /projects"| P_API["video studio routes (8)"]
+    UI -->|"POST /stock-videos/extract-scenes"| SCENES["Scene queries<br/>Gemini if key and configured,<br/>otherwise keyword fallback"]
+    SCENES --> UI
+    UI -->|"GET /stock-videos/search (query, orientation, page)"| STOCK_API["stock video routes (3)"]
+    STOCK_API -->|"PEXELS_API_KEY required"| PEXELS["Pexels Video API"]
+    PEXELS --> RESULTS["Clip metadata, HD download URL,<br/>author attribution, rate-limit headers"]
+    RESULTS --> UI
+    RESULTS -->|"select up to 15 clips, reorder/replace/remove"| UI
+    UI -->|"POST or PATCH project<br/>(audio_id, selected_clips_json, aspect, transition)"| P_API
+    TTS_UI -->|"onAudioReady -> persistProject PATCH audio_id"| P_API
+    P_API --> PROJ_DB[("video_projects")]
+    AUDIO_DB -->|"audio_id FK (SET NULL)"| PROJ_DB
+  end
+
+  subgraph Render["Background assembly" ]
+    UI -->|"POST /projects/{id}/render -> 202 queued<br/>(bucket media_render, 30/min)"| RENDER_API["Render endpoint checks:<br/>owned project, FFmpeg, ready audio, >=1 clip"]
+    RENDER_API --> TASK["In-process asyncio task<br/>per-project lock (lost on restart)"]
+    RENDER_API --> PROJ_DB
+    TASK -->|"safe download: HTTPS Pexels host allowlist,<br/>DNS private-IP block, <=4 redirects, video MIME, 80 MB cap"| CLIPS["Temporary clip files"]
+    PEXELS -->|"HD MP4 URLs"| CLIPS
+    CLIPS --> PROBE["ffprobe duration and resolution"]
+    MP3 --> PLAN["Timeline plan:<br/>trim or loop clips to narration duration,<br/>crossfade (0.5s) or concat"]
+    PROBE --> PLAN
+    PLAN -->|"FFmpeg libx264 veryfast CRF 22 + AAC 192k<br/>target 1080x1920 / 1920x1080 / 1080x1080, 240s timeout"| MP4["Assembled MP4<br/>processed_clips/assembled"]
+    TASK -->|"progress: downloading_clips 15-50%, rendering 60%, completed 100% or failed"| PROJ_DB
+    TASK -->|"on success: video_assembly usage"| USAGE
+  end
+
+  UI -->|"poll GET /projects/{id} every 1.2s while active"| P_API
+  MP4 -->|"GET /projects/{id}/file (Bearer blob) and ?download=true"| UI
+  UI -->|"preview, download final MP4, show preserved attributions"| OUT["Creator delivers the video"]

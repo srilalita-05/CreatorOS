@@ -261,7 +261,7 @@ sequenceDiagram
 **Trigger.** The creator has a local video or audio recording and wants a timestamped transcript.
 
 **Step-by-step.**
-1. Open `/video`. The page calls `GET /video/capabilities`, which reports `ffmpeg_available`, `groq_whisper_configured`, `max_upload_mb`, and a mode hint.
+1. Open `/video` and select the **Repurpose Video** tab (the page defaults to **AI Video Producer**). The Repurpose tab calls `GET /video/capabilities`, which reports `ffmpeg_available`, `groq_whisper_configured`, `whisper_model`, `max_upload_mb`, and `transcript_workflow_available`.
 2. The creator enters an optional title, selects a supported file, and clicks **Upload & Process**. The browser sends multipart to `POST /video/upload` with upload progress.
 3. The API reads the file in chunks, enforcing the size limit, validates extension, MIME, and non-empty content, stores a UUID-named file in the upload directory, probes duration with ffprobe if available, and creates the `UploadedVideo` row.
 4. The service extracts an MP3 when needed, or reuses uploaded MP3/WAV/M4A. If FFmpeg is missing, status is `unavailable_ffmpeg`. If an audio file exists and `GROQ_API_KEY` is empty, status stays `uploaded` with a note.
@@ -326,7 +326,37 @@ sequenceDiagram
 - `updated_strategy` and the agent trace are returned by the API but are not rendered on the analytics page.
 - If no analytics or feedback exist, the agent still runs but its caveat says the conclusion is limited; it should not be treated as causal proof.
 
-## 5.13 Cross-flow failure and recovery matrix
+## 5.13 Flow M — Creator makes narration, finds stock clips, and assembles a final video
+
+**Trigger.** The creator wants a finished narrated stock-footage video from an existing script, without recording or editing manually.
+
+![Audio, stock footage, and video assembly pipeline](diagrams/d13_media_production.png)
+
+*Figure 5-1. Edge TTS narration, Pexels stock search, and AI Video Producer assembly. Diagram source: Appendix A, D13.*
+
+**Step-by-step.**
+1. In Studio, the creator has an active draft (hook, body, CTA). The embedded **Edge TTS Voiceover Studio** panel loads voices from `GET /audio/voices`. The creator picks a voice and rate and clicks **Generate Audio (MP3)**. `POST /audio/generate` streams MP3 from Microsoft Edge TTS to `AUDIO_EXPORT_DIR`, creates a `generated_audio` row with status `ready`, adds a `tts_audio` usage row, and returns the record. The panel fetches `/audio/{id}/file` with its Bearer token to show an audio preview.
+2. The creator clicks **Produce Video with Stock Footage** in Studio. The browser opens `/video?contentId={item.id}&tab=producer`. `VideoProducerStudio` loads `/video-studio/capabilities`, `/content`, `/audio`, and `/video-studio/projects`. If no project exists for that content item, it prefills project title `{title} (Video)`, script text from hook/body/CTA, aspect ratio `16:9` for YouTube or `9:16` otherwise, and attaches the latest matching saved audio.
+3. The creator clicks **Extract Scene Ideas**. `POST /stock-videos/extract-scenes` splits the script and asks Gemini for scene search queries when Gemini is configured; on any Gemini error it returns local keyword queries with `extraction_source="keyword_extractor"`. The first query fills the search box if it is empty.
+4. The creator clicks **Search Footage**. `GET /stock-videos/search` requires `PEXELS_API_KEY`, calls the Pexels Video API, and returns normalized clip metadata with author attribution. The browser displays Pexels-hosted previews. Selecting a clip adds it to local state; if a project exists it immediately saves via `PATCH /video-studio/projects/{id}`, otherwise the project is created later by the first save action (`POST /video-studio/projects`). Up to 15 clips can be selected, reordered, replaced, or removed.
+5. Creating or selecting audio calls `persistProject`, which creates or updates the project with `audio_id`. Clips are validated as HTTPS Pexels hosts; attribution summary is built and stored.
+6. The creator chooses aspect ratio and transition, then clicks **Generate Final Video**. The page saves the project and calls `POST /video-studio/projects/{id}/render` (rate-limited bucket `media_render`, 30/min default). The API checks FFmpeg, audio readiness/existence, and clips, sets status `queued` at 5%, starts an in-process asyncio background task, and returns `202`.
+7. The page polls `GET /video-studio/projects/{id}` every 1.2 seconds while status is `queued`, `downloading_clips`, or `rendering`. The background task downloads each Pexels clip to a temporary directory with HTTPS host/DNS/SSRF checks and an 80 MB cap, probes duration/resolution, computes a timeline that trims or loops clips to match narration duration, applies optional crossfade, scales/crops to the target dimensions, renders with FFmpeg libx264/AAC (240-second timeout), moves the MP4 into `VIDEO_EXPORT_DIR`, marks `completed` at 100%, and records a `video_assembly` usage row.
+8. When `output_ready` is true, the page fetches `/video-studio/projects/{id}/file` as a blob URL for the HTML video player. **Download Final MP4** fetches `/video-studio/projects/{id}/file?download=true`. Preserved Pexels attribution is displayed with the player.
+
+**Saved data.** One `generated_audio` row per narration and MP3 in `processed_clips/audio`; one `video_projects` row with clip JSON and attribution; one final MP4 in `processed_clips/assembled`; `usage_records` rows `tts_audio`, optional `tts_audio_regen`, and `video_assembly`. Temporary downloaded stock clips are deleted after assembly.
+
+**Failure branches.**
+- Edge TTS network failure → `502` or `504`; no audio row created/updated; user can retry or change voice/text. Empty text or invalid rate/voice → `400`.
+- No `PEXELS_API_KEY` → search returns `503`; the user cannot add clips through the UI. Pexels auth/upstream error → `502`; Pexels rate limit or own limiter → `429`; timeout → `504`.
+- Gemini scene extraction failure → does not fail the request; keyword scene suggestions are returned and the response reports that source.
+- Clip URL fails HTTPS/Pexels host validation on project save → `400`; >15 clips → `422`.
+- Render attempted without FFmpeg → `422`; without ready existing audio or selected clips → `400`; while already rendering → `409`. Edit/delete during rendering → `409`.
+- Background render failure (download block, SSRF/DNS rejection, size cap, invalid video stream, or FFmpeg error) → HTTP was already `202`; the project becomes `failed` with progress reset and `error_message` preserved. The frontend shows the error toast/message and keeps selections for retry.
+- Backend restart during render → the in-process task is lost and the row can stay in an active status, which also blocks edit/render/delete with `409`; there is no recovery job or cancel endpoint. Manual database correction or waiting is required.
+- Delete project or audio via API works only when not rendering; the current UI has no delete controls for audio or projects, no project cancel button, and no audio pitch control.
+
+## 5.14 Cross-flow failure and recovery matrix
 
 | Failure point | HTTP status | User sees | State after failure | Recovery |
 |---|---|---|---|---|
@@ -348,6 +378,12 @@ sequenceDiagram
 | Groq transcription failure | Upload `201` with `processing_status="failed"` | Notes on video card | Video and failure note saved | Check Groq key or import transcript |
 | Database unavailable | `500` or degraded health | Error panel or toast | Request rejected | Fix database and retry |
 | Network/API offline in browser | No HTTP response | Toast or inline error panel | Local UI state only | Retry when API is reachable |
+| Edge TTS unavailable/timeout | `502` / `504` | Toast with error | No ready audio created/updated | Retry later, edit text/voice, or check outbound network |
+| Pexels key missing | `503` | Toast on search | No results returned | Set `PEXELS_API_KEY` and retry search |
+| Pexels rate limit or own media limit | `429` | Toast | Search/extract rejected; no data change | Wait for retry window or lower request rate |
+| Video render requested without FFmpeg/audio/clips | `422` / `400` | Toast | Project stays previous state | Install FFmpeg, attach ready audio, select clips |
+| Video background render fails | Render was `202`; project status `failed` | Failure toast/message with preserved selections | Project marked failed, no output_ready | Fix cause and start render again |
+| Backend restarts during render | None (polling stops/fails) | UI remains active or polling errors ignored | Row may remain `queued`/`rendering`; blocks edit/render/delete | Operator cleanup needed; no durable queue |
 
 **General recovery notes.** There are no background retry queues, no offline sync, and no automatic token refresh. A failed request is not replayed automatically. Rate-limit counters are stored in each backend process's memory and are lost on restart. When the backend is behind nginx in Compose, the rate limiter keys on the client address it sees, so all users can share one bucket; limits are best treated as a development safeguard, not a security control.
 

@@ -9,11 +9,12 @@ flowchart LR
   end
 
   subgraph Backend["FastAPI backend :8000"]
-    ROUTES["11 route modules<br/>prefix /api/v1"]
+    ROUTES["14 route modules, 71 endpoints<br/>prefix /api/v1"]
     SEC["Security core<br/>bcrypt, JWT, jti revocation, rate limit"]
     ORCH["CreatorOrchestrator<br/>6 workflows, 8 agents"]
     HSM["HindsightMemoryService<br/>per-user bank"]
     VID["Video service<br/>upload, FFmpeg, transcripts"]
+    MEDIA["Media production services<br/>Edge TTS, Pexels stock, FFmpeg assembly"]
     ORM["SQLAlchemy 2.0 models"]
   end
 
@@ -21,6 +22,8 @@ flowchart LR
   HS["Hindsight server :8888<br/>API; UI :9999"]
   GEM["Google Gemini API<br/>structured generation"]
   GROQ["Groq Whisper API<br/>optional transcription"]
+  EDGE["Microsoft Edge TTS<br/>neural speech (no API key)"]
+  PEX["Pexels Video API + CDN<br/>stock search and clips"]
   FF["FFmpeg / ffprobe<br/>host or backend container"]
 
   SPA -->|"JSON + Bearer JWT"| NGX
@@ -31,11 +34,15 @@ flowchart LR
   ROUTES --> ORCH
   ROUTES --> HSM
   ROUTES --> VID
+  ROUTES --> MEDIA
   ROUTES --> ORM
   ORM --> DB
   ORCH --> GEM
   ORCH --> HSM
   VID --> FF
   VID --> GROQ
+  MEDIA --> FF
+  MEDIA --> EDGE
+  MEDIA --> PEX
   HSM --> HS
   HS -->|"same Postgres, schema hindsight"| DB

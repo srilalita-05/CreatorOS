@@ -88,13 +88,18 @@ def _validate_selected_clips(clips: List[StockVideoClipItem]) -> List[dict]:
     cleaned: List[dict] = []
     for clip in clips:
         try:
-            validate_external_video_url(clip.download_url, allow_cdn_redirect=False)
+            provider = stock_video_service.get_provider(clip.provider)
+            validate_external_video_url(
+                clip.download_url,
+                allow_cdn_redirect=False,
+                allowed_hosts=provider.allowed_media_hosts(allow_cdn_redirect=False),
+            )
         except StockVideoError as exc:
             raise HTTPException(status_code=400, detail=exc.message) from exc
         item_dict = clip.model_dump()
         if not item_dict.get("attribution_text"):
-            author = item_dict.get("author_name") or "Pexels Creator"
-            item_dict["attribution_text"] = f"Video by {author} on Pexels"
+            author = item_dict.get("author_name") or "Contributor"
+            item_dict["attribution_text"] = f"Video by {author} on {provider.provider_name.capitalize()}"
         cleaned.append(item_dict)
     return cleaned
 
@@ -263,7 +268,8 @@ def video_studio_capabilities(_current_user: User = Depends(get_current_user)):
     return {
         "ffmpeg_available": is_ffmpeg_available(),
         "edge_tts_available": True,
-        "pexels_configured": stock_video_service.is_configured,
+        "stock_video_provider": stock_video_service.default_provider_name,
+        "pixabay_configured": stock_video_service.is_configured,
         "max_stock_clip_mb": settings.MAX_STOCK_CLIP_MB,
         "aspect_ratios": ["9:16", "16:9", "1:1"],
         "transitions": ["crossfade", "none"],
